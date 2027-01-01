@@ -5,6 +5,8 @@ import { indentWithTab } from '@codemirror/commands';
 import { StreamLanguage } from '@codemirror/language';
 import { lintGutter, setDiagnostics } from '@codemirror/lint';
 import { stex } from '@codemirror/legacy-modes/mode/stex';
+import { planInsert } from './insert.mjs';
+import { prepareImage } from './image.js';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.mjs';
@@ -23,8 +25,8 @@ async function api(method, route, body) {
   let res;
   try {
     res = await fetch(`/api/${route}`, {
-      method, headers: { 'X-MondaiTeX-Token': token, 'Content-Type': 'application/json' },
-      body: body && JSON.stringify(body),
+      method, headers: { 'X-MondaiTeX-Token': token, 'Content-Type': body instanceof Blob ? 'application/octet-stream' : 'application/json' },
+      body: body instanceof Blob ? body : body && JSON.stringify(body),
     });
   } catch {
     throw new Error('MondaiTeX につながりません。start.bat の黒い画面が開いているか確かめてください。');
@@ -49,9 +51,53 @@ const extensions = [
     dirty = true;
     schedule();
   }),
+  EditorView.domEventHandlers({
+    paste(ev) {
+      // Excel や Word は文字と一緒に画像も渡してくる。文字があるときは普通の貼り付けにする。
+      const files = [...ev.clipboardData.files];
+      if (!files.length || ev.clipboardData.getData('text/plain')) return false;
+      ev.preventDefault();
+      addImages(files);
+      return true;
+    },
+    drop(ev, v) {
+      const files = [...ev.dataTransfer.files];
+      if (!files.length) return false;
+      ev.preventDefault();
+      const pos = v.posAtCoords({ x: ev.clientX, y: ev.clientY });
+      if (pos !== null) v.dispatch({ selection: { anchor: pos } });
+      addImages(files);
+      return true;
+    },
+  }),
 ];
 const view = new EditorView({ parent: $('editor'), state: EditorState.create({ extensions: [EditorState.readOnly.of(true)] }) });
 const text = () => view.state.doc.toString();
+
+// ---- 画像 ----
+let adding = Promise.resolve();
+function addImages(files) {
+  const doc = current;
+  adding = adding.then(guard(async () => {
+    if (!doc) return;
+    for (const f of files) {
+      status('画像を入れています…');
+      const { file } = await api('POST', `images?name=${encodeURIComponent(f.name || '')}`, await prepareImage(f));
+      if (doc !== current) throw new Error(`教材を切り替えたので、画像は保存だけしました（documents/${file}）。`);
+      const plan = planInsert(text(), view.state.selection.main.head, `\\includegraphics[width=.5\\linewidth]{${file}}`);
+      view.dispatch({ changes: plan.changes, selection: { anchor: plan.cursor }, scrollIntoView: true, userEvent: 'input.paste' });
+      if (plan.moved) { $('notice').textContent = 'カーソルが本文の外にあったので、画像は本文の最後に入れました。'; $('notice').hidden = false; }
+    }
+    view.focus();
+  }));
+}
+// 編集画面の外に落としたとき、ブラウザがそのファイルを開いて画面が消えるのを防ぐ。
+window.addEventListener('dragover', (ev) => { if (ev.dataTransfer.types.includes('Files')) ev.preventDefault(); });
+window.addEventListener('drop', (ev) => {
+  if (ev.defaultPrevented || !ev.dataTransfer.files.length) return;
+  ev.preventDefault();
+  status('画像は、左の編集画面の入れたい行に落としてください。', true);
+});
 
 function schedule() {
   clearTimeout(timer);

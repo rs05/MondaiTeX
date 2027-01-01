@@ -4,6 +4,8 @@
 \RequirePackage{enumitem}
 \RequirePackage{multicol}
 \RequirePackage[dvipdfmx]{xcolor}
+% 先に tikz などが読み込んでいたら、オプションの食い違いを避けてそのまま使う
+\@ifpackageloaded{graphicx}{}{\RequirePackage[dvipdfmx]{graphicx}}
 
 % 問題版か解答版か。アプリが \MondaiVariant を mondai / kaitou に決めてから読み込む。
 \providecommand{\MondaiVariant}{mondai}

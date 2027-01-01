@@ -9,7 +9,7 @@ const { spawn, execFile } = require('node:child_process');
 const { ROOT, TEXBIN, texEnv } = require('./setup/env.js');
 const { parseLog } = require('./texlog.js');
 const { decodeText, LABELS } = require('./encoding.js');
-const { prepareImages } = require('./images.js');
+const { prepareImages, storeImage } = require('./images.js');
 
 const DOCS = path.join(ROOT, 'documents');
 const WORK = path.join(ROOT, 'work', 'compile');
@@ -240,23 +240,34 @@ async function print({ name }) {
 }
 
 // ---- HTTP ----
-async function readBody(req) {
+async function readRaw(req, limit) {
   const parts = [];
   let size = 0;
   for await (const c of req) {
     size += c.length;
-    if (size > 4 * 1024 * 1024) throw new HttpError(413, 'ファイルが大きすぎます。');
+    if (size > limit) throw new HttpError(413, 'ファイルが大きすぎます。');
     parts.push(c);
   }
-  try { return JSON.parse(Buffer.concat(parts).toString('utf8')); } catch { throw new HttpError(400, '依頼の形式が正しくありません。'); }
+  return Buffer.concat(parts);
+}
+async function readBody(req) {
+  const buf = await readRaw(req, 4 * 1024 * 1024);
+  try { return JSON.parse(buf.toString('utf8')); } catch { throw new HttpError(400, '依頼の形式が正しくありません。'); }
 }
 
-async function api(req, route) {
+async function addImage(req, name) {
+  const file = await storeImage({ buf: await readRaw(req, 30 * 1024 * 1024), name, docs: DOCS, extract: extractSize });
+  if (!file) throw new HttpError(415, '画像として読み込めません。PNG・JPEG・PDF のファイルか、壊れていないか確かめてください。');
+  return { file };
+}
+
+async function api(req, route, query) {
   const key = `${req.method} ${route}`;
   if (key === 'GET ping') return { ok: true };
   if (key === 'GET templates') return JSON.parse(await fsp.readFile(path.join(TEMPLATES, 'templates.json'), 'utf8'));
   if (key === 'GET documents') return listDocs();
   if (key === 'POST documents') return createDoc(await readBody(req));
+  if (key === 'POST images') return addImage(req, query.get('name'));
   if (key === 'POST compile') return preview(await readBody(req));
   if (key === 'POST print') return print(await readBody(req));
   if (key === 'POST quit') { setTimeout(shutdown, 100); return { ok: true }; }
@@ -290,7 +301,7 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
     if (url.pathname.startsWith('/api/')) {
       if (!tokenOk(req.headers['x-mondaitex-token'])) throw new HttpError(403, 'この画面は古くなっています。start.bat を開き直してください。');
-      return send(200, 'application/json; charset=utf-8', JSON.stringify(await api(req, url.pathname.slice(5))));
+      return send(200, 'application/json; charset=utf-8', JSON.stringify(await api(req, url.pathname.slice(5), url.searchParams)));
     }
     const file = { '/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css', '/pdf.worker.mjs': 'pdf.worker.mjs' }[url.pathname]
       || (/^\/cmaps\/[\w-]+\.bcmap$/.test(url.pathname) && url.pathname.slice(1));

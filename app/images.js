@@ -52,4 +52,43 @@ async function prepareImages({ source, docs, dir, extract }) {
     await fsp.writeFile(out, hit.xbb);
   }
 }
-module.exports = { prepareImages };
+// ---- 画面から貼り付け・ドロップされた画像 ----
+// 送られてきた種類の申告は信じず、中身の先頭で判断する。
+function sniffImage(buf) {
+  if (buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png';
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
+  if (buf.subarray(0, 5).toString('latin1') === '%PDF-') return 'pdf';
+  return null;
+}
+
+// TeX で特別な意味を持つ文字や空白を除いた名前にする。使える名前がなければ日時にする。
+function imageBase(name, now = new Date()) {
+  const base = String(name || '').normalize('NFC').replace(/\.[^.]*$/, '')
+    .replace(/[^A-Za-z0-9ぁ-んァ-ヶー一-龠々-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  if (base && !/^(image|con|prn|aux|nul|com\d|lpt\d)$/i.test(base)) return base;
+  const p = (n) => String(n).padStart(2, '0');
+  return `gazou-${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}${p(now.getSeconds())}`;
+}
+
+// documents/images に、既存のファイルを上書きしない名前で保存する。読めない画像は残さず null を返す。
+async function storeImage({ buf, name, docs, extract }) {
+  const ext = sniffImage(buf);
+  if (!ext) return null;
+  const dir = path.join(docs, 'images');
+  await fsp.mkdir(dir, { recursive: true });
+  const base = imageBase(name);
+  for (let i = 1; i < 1000; i++) {
+    const file = `${base}${i > 1 ? `-${i}` : ''}.${ext}`;
+    const full = path.join(dir, file);
+    try {
+      await fsp.writeFile(full, buf, { flag: 'wx' });
+    } catch (e) {
+      if (e.code === 'EEXIST') continue;
+      throw e;
+    }
+    if (await extract(full) === null) { await fsp.rm(full, { force: true }); return null; }
+    return `images/${file}`;
+  }
+  throw new Error('空いているファイル名がありません');
+}
+module.exports = { prepareImages, storeImage, sniffImage, imageBase };
