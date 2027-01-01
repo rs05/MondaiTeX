@@ -8,12 +8,12 @@ const crypto = require('node:crypto');
 const { spawn, execFile } = require('node:child_process');
 const { ROOT, TEXBIN, texEnv, texInputs } = require('./setup/env.js');
 const { pickEngine, jobTex } = require('./engine.js');
-const { parseLog } = require('./texlog.js');
+const { parseLog, findWarnings } = require('./texlog.js');
 const { decodeText, LABELS } = require('./encoding.js');
 const { readSync } = require('./synctex.js');
 const { keepVersion, listVersions, readVersion } = require('./history.js');
 const { readLayout, writeLayout } = require('./layouts.js');
-const { allSource, prepareImages, storeImage } = require('./images.js');
+const { sources, prepareImages, storeImage } = require('./images.js');
 
 const DOCS = path.join(ROOT, 'documents');
 const LAYOUTS = path.join(ROOT, 'config', 'layouts.json');
@@ -215,7 +215,8 @@ async function compile({ name, source, variant, full }) {
   const at = (f) => path.join(dir, f);
   await fsp.writeFile(at('source.tex'), source);
   const engine = pickEngine(source);
-  const text = await allSource(source, DOCS);
+  const files = await sources(source, DOCS);
+  const text = files.map((f) => f.text).join('\n');
   await fsp.writeFile(at('job.tex'), jobTex({ variant, engine, text }));
   await prepareImages({ text, docs: DOCS, dir, extract: extractSize });
   for (const f of ['job.dvi', 'job.pdf', 'job.log', 'job.synctex.gz']) await fsp.rm(at(f), { force: true });
@@ -229,22 +230,23 @@ async function compile({ name, source, variant, full }) {
     if (!full && before === await aux()) break;
   }
   const log = await fsp.readFile(at('job.log'), 'utf8').catch(() => '');
-  const errors = parseLog(log);
+  const errors = parseLog(log, files, (f) => fs.existsSync(path.join(DOCS, f)));
   let pdf = null;
   if (!timedOut && fs.existsSync(at('job.dvi'))) {
     const r = await tex('dvipdfmx.exe', ['-q', '-o', 'job.pdf', 'job.dvi'], dir, deadline);
     timedOut = r.timedOut;
     if (r.code === 0) pdf = await fsp.readFile(at('job.pdf'));
-    else if (!timedOut) errors.push({ line: null, message: 'PDFへの変換に失敗しました。', detail: 'dvipdfmx' });
+    else if (!timedOut && !errors.length) errors.push({ line: null, message: 'PDFへの変換に失敗しました', fix: '最後に入れた画像や図を、いったん消して確かめてください。', detail: 'dvipdfmx' });
   }
   if (timedOut) {
-    errors.unshift({ line: null, message: `${LIMIT_MS / 1000}秒たっても終わらないので止めました。終わらない繰り返しがないか確かめてください。`, detail: '' });
+    errors.unshift({ line: null, message: `${LIMIT_MS / 1000}秒たっても終わらないので止めました`, fix: '最後に書きかえたところを、いったん消して確かめてください。', detail: '' });
   }
-  if (!pdf && !errors.length) errors.push({ line: null, message: 'PDFを作れませんでした。', detail: log.slice(-400) });
+  if (!pdf && !errors.length) errors.push({ line: null, message: 'PDFを作れませんでした', fix: '最後に書きかえたところを確かめてください。', detail: log.slice(-400).trim(), unknown: true });
+  const warnings = timedOut ? [] : findWarnings(log, files, errors);
   // 壊れた .aux が次の組版まで失敗させないようにする。
   if (errors.length) await fsp.rm(at('job.aux'), { force: true });
   const sync = pdf && !full ? await readSync(at('job.synctex.gz')) : [];
-  return { pdf, sync, errors, ms: Date.now() - started };
+  return { pdf, sync, errors, warnings, ms: Date.now() - started };
 }
 
 async function preview(body) {

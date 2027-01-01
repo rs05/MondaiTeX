@@ -45,4 +45,4 @@ function jobTex({ variant, engine, text, file = 'source.tex' }) {
   const extra = engine === 'platex' ? extraChars(withoutComments(text)) : [];
   return `\\def\\MondaiVariant{${variant}}\\input{mondaitex-pre.tex}${extra.length ? `\\MondaiMoji{${extra.join(',')}}` : ''}\\input{${file}}\n`;
 }
-module.exports = { pickEngine, extraChars, jobTex };
+module.exports = { withoutComments, pickEngine, extraChars, jobTex };

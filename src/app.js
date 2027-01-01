@@ -160,34 +160,45 @@ const update = guard(async () => {
   status('組版しています…');
   const r = await api('POST', 'compile', { name: doc.name, source: text(), variant });
   if (r.superseded || seq !== compileSeq || doc !== current) return;
-  showErrors(r.errors);
+  showErrors(r.errors, r.warnings);
   if (r.pdf) await showPdf(Uint8Array.from(atob(r.pdf), (c) => c.charCodeAt(0)), seq, r.sync);
   $('preview').classList.toggle('stale', !r.pdf);
   if (seq !== compileSeq) return;
   if (saveError) status(saveError.message, true);
   else if (r.errors.length) status(`エラーが${r.errors.length}件あります${shownMode() === 'pdf' ? '（「左右」か「上下」にすると説明が出ます）' : ''}`, true);
-  else status(`保存しました・${(r.ms / 1000).toFixed(1)}秒で更新`);
+  else status(`保存しました・${(r.ms / 1000).toFixed(1)}秒で更新${r.warnings.length ? `（確かめたい所が${r.warnings.length}件）` : ''}`);
 });
 
-function showErrors(errors) {
+// 下の一覧と、行の印。warnings は、PDFはできるが思った通りに出ていないかもしれないもの。
+function showErrors(errors, warnings = []) {
   const doc = view.state.doc;
-  const lineOf = (e) => doc.line(Math.min(Math.max(e.line, 1), doc.lines));
-  view.dispatch(setDiagnostics(view.state, errors.filter((e) => e.line).map((e) => {
+  const items = [...errors, ...warnings.map((w) => ({ ...w, warning: true }))];
+  const lineOf = (e) => doc.line(Math.min(Math.max(e.at, 1), doc.lines));
+  const place = (e) => (e.line ? `${e.file ? `${e.file} の` : ''}${e.line}行目: ` : '');
+  view.dispatch(setDiagnostics(view.state, items.filter((e) => e.at).map((e) => {
     const l = lineOf(e);
-    return { from: l.from, to: l.to, severity: 'error', message: e.message };
+    return { from: l.from, to: l.to, severity: e.warning ? 'warning' : 'error', message: `${e.file ? place(e) : ''}${e.message}${e.fix ? `\n${e.fix}` : ''}` };
   }).sort((a, b) => a.from - b.from)));
-  $('errors').hidden = !errors.length;
-  $('errors').replaceChildren(...errors.map((e) => {
+  $('errors').hidden = !items.length;
+  $('errors').replaceChildren(...items.map((e) => {
+    const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
     const b = document.createElement('button');
-    b.textContent = (e.line ? `${e.line}行目: ` : '') + e.message;
-    b.title = e.detail || '';
+    b.append(el('b', place(e) + e.message));
+    if (e.fix) b.append(el('span', e.fix));
     b.onclick = () => {
-      if (!e.line) return;
+      if (!e.at) return;
       view.dispatch({ selection: { anchor: lineOf(e).from }, scrollIntoView: true });
       view.focus();
     };
     const li = document.createElement('li');
+    li.className = e.warning ? 'warning' : '';
     li.append(b);
+    if (e.detail) {
+      const d = document.createElement('details');
+      d.open = !!e.unknown;
+      d.append(el('summary', 'TeX の元の文'), el('pre', e.detail));
+      li.append(d);
+    }
     return li;
   }));
 }
@@ -451,6 +462,7 @@ async function open(name) {
   const d = await api('GET', `documents/${encodeURIComponent(name)}`);
   current = { name: d.name, rev: d.rev };
   view.setState(EditorState.create({ doc: d.source, extensions }));
+  showErrors([]); // 前の教材のエラーを残さない
   dirty = false;
   notice(!d.converted ? '' : `${d.converted.from} のファイルだったので UTF-8 に変換しました。元のファイルは「${d.converted.backup}」として documents フォルダに残してあります。`);
   markCurrent();

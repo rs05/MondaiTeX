@@ -48,9 +48,18 @@ main { flex: 1; min-height: 0; display: flex; }
 #editor { flex: 1; min-height: 0; }
 .cm-editor { height: 100%; font-size: 15px; }
 .cm-editor .cm-scroller { font-family: "BIZ UDGothic", "MS Gothic", Consolas, monospace; line-height: 1.6; }
-#errors { margin: 0; padding: 6px 0; max-height: 30%; overflow: auto; list-style: none; border-top: 1px solid #e0b4b0; background: #fdf3f2; }
-#errors button { width: 100%; text-align: left; white-space: normal; border: 0; background: none; color: #8c1d18; }
+#errors { margin: 0; padding: 0; max-height: 36%; overflow: auto; list-style: none; border-top: 1px solid #cfd6dd; }
+#errors li { padding: 2px 0 4px; background: #fdf3f2; border-bottom: 1px solid #f0d3d0; }
+#errors li.warning { background: #fff9e6; border-color: #eadfb4; }
+#errors button { width: 100%; text-align: left; white-space: normal; border: 0; background: none; color: inherit; }
 #errors button:hover { background: #f8dfdd; }
+#errors .warning button:hover { background: #fbeebf; }
+#errors b { display: block; color: #8c1d18; }
+#errors .warning b { color: #6b5200; }
+#errors details { padding: 0 10px; font-size: 12px; color: #55606b; }
+#errors summary { width: fit-content; cursor: pointer; }
+#errors pre { margin: 2px 0 4px; white-space: pre-wrap; overflow-wrap: anywhere; font-family: Consolas, "MS Gothic", monospace; }
+.cm-tooltip-lint { white-space: pre-line; }
 #tools { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 8px; border-bottom: 1px solid #cfd6dd; }
 #tools button { padding: 2px 8px; font-size: 13px; }
 #tools span { display: contents; }

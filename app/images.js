@@ -3,6 +3,8 @@
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const { decodeText } = require('./encoding.js');
+const { withoutComments } = require('./engine.js');
+const { inputs } = require('./texlog.js');
 
 const IMAGE = /\.(png|jpe?g|pdf)$/i;
 const cache = new Map(); // 画像のパス → { key, xbb }
@@ -18,19 +20,29 @@ async function walk(dir, rel = '', depth = 0) {
   return out;
 }
 
-// 原稿と、そこから \input / \include されるファイルの中身をつなげる。
-async function allSource(source, docs, seen = new Set()) {
-  let text = source;
-  for (const m of source.matchAll(/\\(?:input|include)\s*\{([^}]+)\}/g)) {
-    const rel = m[1].trim().replace(/(\.tex)?$/, '.tex');
-    const file = path.resolve(docs, rel);
-    if (seen.has(file) || !file.startsWith(docs + path.sep)) continue;
-    seen.add(file);
-    const buf = await fsp.readFile(file).catch(() => null);
-    const sub = buf && decodeText(buf);
-    if (sub) text += `\n${await allSource(sub.text, docs, seen)}`;
-  }
-  return text;
+// 原稿と、そこから \input / \include されるファイル。はじめの1件が原稿そのもの。
+// at は、そのファイルを読み込んでいる原稿の行（中のファイルがさらに読み込むときも、原稿の行）
+async function sources(source, docs) {
+  const out = [{ name: null, path: null, text: source, at: null }];
+  const seen = new Set();
+  const visit = async (text, from) => {
+    const lines = text.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      for (const rel of inputs(withoutComments(lines[i]))) {
+        const file = path.resolve(docs, rel);
+        if (seen.has(file) || !file.startsWith(docs + path.sep)) continue;
+        seen.add(file);
+        const buf = await fsp.readFile(file).catch(() => null);
+        const sub = buf && decodeText(buf);
+        if (!sub) continue;
+        const at = from || i + 1;
+        out.push({ name: rel, path: file.replace(/\\/g, '/'), text: sub.text, at });
+        await visit(sub.text, at);
+      }
+    }
+  };
+  await visit(source, null);
+  return out;
 }
 
 // extract(画像の絶対パス) は .xbb の中身（読めなければ null）を返す関数。
@@ -92,4 +104,4 @@ async function storeImage({ buf, name, docs, extract }) {
   }
   throw new Error('空いているファイル名がありません');
 }
-module.exports = { allSource, prepareImages, storeImage, sniffImage, imageBase };
+module.exports = { sources, prepareImages, storeImage, sniffImage, imageBase };
