@@ -38,7 +38,7 @@
     <button id="trash" title="消した教材を見る・元に戻す">ゴミ箱</button>
   </nav>
   <div id="work" data-mode="side">
-  <section id="left"><div id="tools"><span id="buttons"></span><span id="ownbuttons"></span><button id="points" title="配点の合計を見る。配点と、大問の順番・番号を直す">大問と配点</button><button id="stock" title="問題のストック。大問を部品として取っておき、ほかの教材に入れる">ストック</button><button id="figure" title="グラフや図形を作って入れる。入れた図の中にカーソルを置いて押すと、直せます">図・グラフ</button><button id="image" title="画像を選んで入れる（貼り付けやドラッグでも入ります）">画像</button><input id="imagefile" type="file" accept="image/png,image/jpeg,image/webp,.pdf" multiple hidden><div class="seg" role="group" aria-label="原稿の文字の大きさ"><button id="smaller" title="原稿の文字を小さくする">文字−</button><button id="larger" title="原稿の文字を大きくする">文字＋</button></div><button id="locate" title="カーソルのある行をPDFで示す（F8）。PDFをダブルクリックすると、その行へ移ります">PDFの位置へ</button></div><div id="editor"></div><ul id="errors" hidden></ul></section>
+  <section id="left"><div id="tools"><span id="buttons"></span><span id="ownbuttons"></span><button id="points" title="配点の合計を見る。配点と、大問の順番・番号を直す">大問と配点</button><button id="stock" title="問題のストック。大問を部品として取っておき、ほかの教材に入れる">ストック</button><button id="similar" title="カーソルのある問題と同じ型の問題を、数を変えて答えつきで作る">類題</button><button id="figure" title="グラフや図形を作って入れる。入れた図の中にカーソルを置いて押すと、直せます">図・グラフ</button><button id="image" title="画像を選んで入れる（貼り付けやドラッグでも入ります）">画像</button><input id="imagefile" type="file" accept="image/png,image/jpeg,image/webp,.pdf" multiple hidden><div class="seg" role="group" aria-label="原稿の文字の大きさ"><button id="smaller" title="原稿の文字を小さくする">文字−</button><button id="larger" title="原稿の文字を大きくする">文字＋</button></div><button id="locate" title="カーソルのある行をPDFで示す（F8）。PDFをダブルクリックすると、その行へ移ります">PDFの位置へ</button></div><div id="editor"></div><ul id="errors" hidden></ul></section>
   <div id="split" role="separator" tabindex="0" aria-label="編集とPDFの境目" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" title="ドラッグで割合を変える。ダブルクリックで元の割合に戻す"></div>
   <section id="preview" aria-label="プレビュー" tabindex="0"></section>
   </div>
@@ -113,6 +113,15 @@
     </div>
   </div>
   <menu><label id="fgplaceline">置き方 <select id="fgplace"></select></label><button id="fgclose">やめる</button><button id="fgput" class="primary"></button></menu>
+</dialog>
+<dialog id="rd" aria-labelledby="rdtitle">
+  <h2 id="rdtitle">類題を作る</h2>
+  <p id="rdfrom"></p>
+  <div class="fgrow"><label>問題の型 <select id="rdtopic"></select></label><label>問題数 <input id="rdcount" type="number" min="1" max="20" value="3"></label><label title="係数などに使う数の大きさ">数の大きさ <select id="rdsize"></select></label><button id="rdagain" type="button">全部作り直す</button></div>
+  <ol id="rdlist" tabindex="0" aria-label="作った問題"></ol>
+  <p id="rderr" class="err" role="alert"></p>
+  <div class="fgrow"><label>入れるところ <select id="rdplace"></select></label><label>配点 <input id="rdpoints" type="number" min="0" max="100" placeholder="なし"> 点ずつ</label></div>
+  <menu><button id="rdclose">やめる</button><button id="rdput" class="primary">入れる</button></menu>
 </dialog>
 <dialog id="ss">
   <form method="dialog">

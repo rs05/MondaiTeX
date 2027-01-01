@@ -19,6 +19,7 @@ import { printing } from './print.js';
 import { bytes, openPdf } from './pdfview.js';
 import { stock } from './stock.js';
 import { figures } from './figures.js';
+import { similar } from './similar.js';
 
 const DELAY = 800;
 
@@ -422,6 +423,7 @@ figures({
   current: () => current, text, selection, insert: insertPlan,
   goTo: (pos) => { view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: 'center' }) }); view.focus(); },
 });
+similar({ current: () => current, text, selection, insert: insertPlan });
 stock({ current: () => current, text, selection, insert: insertPlan, refreshTrash: () => refreshTrash() });
 
 // ---- 教材 ----

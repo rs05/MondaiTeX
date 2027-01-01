@@ -150,9 +150,11 @@ export function figures(app) {
     if (found) {
       if (found.touched && !await confirmBox('いまの図は、この窓で作ったときと中身が違っています（手で直したか、前の版で作ったもの）。\n入れかえると、手で直したところは消えます。', '入れかえる')) return;
       const c = replaceFigure(found, spec());
+      $('fg').close(); // 先に閉じる。あとだと、原稿に移したカーソルがボタンに戻る
       app.insert({ changes: [c], line: src.slice(0, c.from).split('\n').length });
       status('図を入れかえました。Ctrl+Z で取り消せます。');
     } else {
+      $('fg').close();
       const block = figureText(spec(), $('fgplace').value);
       const at = app.selection().to;
       const [, pad, rest] = /^([ \t]*)([^\n]*)/.exec(src.slice(src.lastIndexOf('\n', at - 1) + 1)); // いまの行の字下げにそろえる
@@ -162,6 +164,5 @@ export function figures(app) {
       app.goTo(plan.cursor - lines.length + lines.indexOf('% 図') + 1); // 図の中。続けて押すと直せる
       status(`図を${plan.moved ? '本文の最後に' : ''}入れました。図の中にカーソルを置いて「図・グラフ」を押すと、直せます。`);
     }
-    $('fg').close();
   });
 }

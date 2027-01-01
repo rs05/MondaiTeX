@@ -155,6 +155,19 @@ dialog small { color: #51606e; }
 #fgview.stale canvas { opacity: .35; }
 #fgerr { min-height: 1.4em; margin: 6px 0 0; }
 #fgplaceline { margin-right: auto; }
+#rd { width: min(860px, 96vw); }
+#rd p { margin: 6px 0 10px; }
+#rd .err { min-height: 1.4em; margin: 6px 0; }
+#rd select, #rd input[type=number] { padding: 2px 6px; }
+#rdtopic { max-width: 22em; }
+#rdcount, #rdpoints { width: 4.5em; }
+#rdlist { height: min(46vh, 440px); margin: 0; border: 1px solid #cfd6dd; padding: 0; overflow: auto; background: #fff; list-style: none; }
+#rdlist li { display: flex; align-items: flex-start; gap: 12px; border-bottom: 1px solid #e3e8ec; padding: 6px 10px; }
+#rdlist li > label { flex: none; min-width: 3.2em; }
+#rdlist li > button { flex: none; padding: 2px 8px; }
+.rdview { flex: 1; min-width: 0; color: #51606e; }
+.rdview canvas { display: block; max-width: 100%; }
+#rdlist li.off .rdview { opacity: .35; }
 #pr .rows small { overflow-wrap: anywhere; }
 #prnote, #pr p { margin: 8px 0; color: #51606e; }
 #pr .err { color: #b3261e; }

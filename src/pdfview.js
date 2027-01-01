@@ -6,41 +6,47 @@ export const openPdf = (data) => pdfjs.getDocument({ data, isEvalSupported: fals
 export const bytes = (base64) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
 
 // 1ページ目を、まわりの余白を切り取った canvas にする。scale は実物に対する大きさ
-export async function picture(base64, scale = 1.25) {
+export const picture = async (base64, scale) => (await pictures(base64, scale, 1))[0];
+// ページごとの canvas
+export async function pictures(base64, scale = 1.25, most = Infinity) {
   const task = openPdf(bytes(base64));
   const pdf = await task.promise;
   try {
-    const ratio = window.devicePixelRatio || 1;
-    const page = await pdf.getPage(1);
-    const viewport = page.getViewport({ scale: scale * ratio * 96 / 72 });
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.ceil(viewport.width);
-    canvas.height = Math.ceil(viewport.height);
-    const g = canvas.getContext('2d', { willReadFrequently: true });
-    await page.render({ canvas, viewport }).promise;
-    const { data } = g.getImageData(0, 0, canvas.width, canvas.height);
-    let [left, top, right, bottom] = [canvas.width, canvas.height, 0, 0];
-    for (let y = 0, i = 0; y < canvas.height; y++) {
-      for (let x = 0; x < canvas.width; x++, i += 4) {
-        if (data[i] > 250 && data[i + 1] > 250 && data[i + 2] > 250) continue;
-        if (x < left) left = x;
-        if (x > right) right = x;
-        if (y < top) top = y;
-        bottom = y;
-      }
-    }
-    const pad = Math.round(10 * ratio);
-    const out = document.createElement('canvas');
-    if (right < left) return out; // 真っ白
-    out.width = right - left + 1 + 2 * pad;
-    out.height = bottom - top + 1 + 2 * pad;
-    const o = out.getContext('2d');
-    o.fillStyle = '#fff';
-    o.fillRect(0, 0, out.width, out.height);
-    o.drawImage(canvas, left, top, right - left + 1, bottom - top + 1, pad, pad, right - left + 1, bottom - top + 1);
-    out.style.width = `${out.width / ratio}px`;
-    return out;
+    const list = [];
+    for (let n = 1; n <= Math.min(most, pdf.numPages); n++) list.push(await trimmed(await pdf.getPage(n), scale));
+    return list;
   } finally {
     await task.destroy();
   }
+}
+async function trimmed(page, scale) {
+  const ratio = window.devicePixelRatio || 1;
+  const viewport = page.getViewport({ scale: scale * ratio * 96 / 72 });
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.ceil(viewport.width);
+  canvas.height = Math.ceil(viewport.height);
+  const g = canvas.getContext('2d', { willReadFrequently: true });
+  await page.render({ canvas, viewport }).promise;
+  const { data } = g.getImageData(0, 0, canvas.width, canvas.height);
+  let [left, top, right, bottom] = [canvas.width, canvas.height, 0, 0];
+  for (let y = 0, i = 0; y < canvas.height; y++) {
+    for (let x = 0; x < canvas.width; x++, i += 4) {
+      if (data[i] > 250 && data[i + 1] > 250 && data[i + 2] > 250) continue;
+      if (x < left) left = x;
+      if (x > right) right = x;
+      if (y < top) top = y;
+      bottom = y;
+    }
+  }
+  const pad = Math.round(10 * ratio);
+  const out = document.createElement('canvas');
+  if (right < left) return out; // 真っ白
+  out.width = right - left + 1 + 2 * pad;
+  out.height = bottom - top + 1 + 2 * pad;
+  const o = out.getContext('2d');
+  o.fillStyle = '#fff';
+  o.fillRect(0, 0, out.width, out.height);
+  o.drawImage(canvas, left, top, right - left + 1, bottom - top + 1, pad, pad, right - left + 1, bottom - top + 1);
+  out.style.width = `${out.width / ratio}px`;
+  return out;
 }
