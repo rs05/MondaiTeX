@@ -45,6 +45,8 @@ main { flex: 1; min-height: 0; display: flex; }
 #errors button:hover { background: #f8dfdd; }
 #tools { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 8px; border-bottom: 1px solid #cfd6dd; }
 #tools button { padding: 2px 8px; font-size: 13px; }
+#tools span { display: contents; }
+#locate { margin-left: auto; }
 .mark { position: absolute; border: 2px solid #e07b00; background: #ffb84d33; border-radius: 3px; pointer-events: none; }
 #preview { position: relative; flex: 1 1 0; min-width: 0; overflow: auto; padding: 16px; }
 #preview canvas { display: block; max-width: 100%; margin: 0 auto 16px; background: #fff; box-shadow: 0 1px 4px #0003; }

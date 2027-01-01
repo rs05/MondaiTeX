@@ -1,11 +1,13 @@
 import { basicSetup } from 'codemirror';
+import { snippet } from '@codemirror/autocomplete';
 import { EditorView, keymap } from '@codemirror/view';
 import { EditorState } from '@codemirror/state';
 import { indentWithTab } from '@codemirror/commands';
 import { StreamLanguage } from '@codemirror/language';
 import { lintGutter, setDiagnostics } from '@codemirror/lint';
 import { stex } from '@codemirror/legacy-modes/mode/stex';
-import { planInsert } from './insert.mjs';
+import { hasPackage, planInsert, planSnippet } from './insert.mjs';
+import { complete, SNIPPETS } from './snippets.mjs';
 import { lineAt, placeOf, refineLine, textAt } from './sync.mjs';
 import { prepareImage } from './image.js';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
@@ -49,8 +51,22 @@ function notice(text) {
 const guard = (f) => async (...a) => { try { await f(...a); } catch (e) { status(e.message, true); } };
 
 // ---- エディタ ----
+const latex = StreamLanguage.define(stex);
+// 部品を入れる。足りない \usepackage があれば先に足す。
+function insertItem(v, item, range, opts, completion) {
+  const plan = planSnippet(v.state.doc.toString(), range, item, opts);
+  let { from, to } = plan;
+  if (plan.pkg) {
+    const tr = v.state.update({ changes: plan.pkg, userEvent: 'input.complete' });
+    v.dispatch(tr);
+    [from, to] = [tr.changes.mapPos(from, 1), tr.changes.mapPos(to, 1)];
+  }
+  snippet(plan.template)(v, completion, from, to);
+  v.focus();
+  return plan;
+}
 const extensions = [
-  basicSetup, keymap.of([indentWithTab, { key: 'F8', run: () => { showInPdf(); return true; } }]), StreamLanguage.define(stex), lintGutter(), EditorView.lineWrapping,
+  basicSetup, keymap.of([indentWithTab, { key: 'F8', run: () => { showInPdf(); return true; } }]), latex, latex.data.of({ autocomplete: (ctx) => complete(ctx, insertItem) }), lintGutter(), EditorView.lineWrapping,
   EditorView.updateListener.of((u) => {
     if (!u.docChanged) return;
     dirty = true;
@@ -137,6 +153,7 @@ const update = guard(async () => {
   clearTimeout(timer);
   const seq = ++compileSeq;
   const doc = current;
+  showOwnButtons();
   let saveError = null;
   await save().catch((e) => { saveError = e; });
   status('組版しています…');
@@ -244,6 +261,26 @@ function showInPdf() {
   setTimeout(() => mark.remove(), 2000);
 }
 $('locate').onclick = showInPdf;
+
+// ---- 入力ボタン ----
+const MONDAITEX = 'mondaitex';
+for (const item of SNIPPETS.filter((s) => s.button)) {
+  const own = (item.needs || []).includes(MONDAITEX);
+  const b = button(item.button, () => {
+    if (!current) return;
+    const { from, to } = view.state.selection.main;
+    const plan = insertItem(view, item, { from, to });
+    if (plan.moved) notice('カーソルが本文の外にあったので、本文の最後に入れました。');
+  }, `${item.detail}を入れる。Tab で次の欄に移ります`);
+  $(own ? 'ownbuttons' : 'buttons').append(b);
+}
+$('image').onclick = () => $('imagefile').click();
+$('imagefile').onchange = () => {
+  addImages([...$('imagefile').files]);
+  $('imagefile').value = '';
+};
+// 大問・解答などは、mondaitex を読み込んでいる教材でだけ使える。
+const showOwnButtons = () => { $('ownbuttons').hidden = !hasPackage(text(), MONDAITEX); };
 
 // ---- 教材 ----
 async function refreshList() {
