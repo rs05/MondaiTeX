@@ -63,7 +63,7 @@ test('足りないパッケージだけを足す', async () => {
   const old = '\\documentclass{jsarticle}\n\\usepackage{amsmath}\n';
   assert.match((await put('場合分け', '|', { pre: old })).all, /\\usepackage\{amsmath\}\n\\usepackage\{amssymb\}\n\\begin\{document\}/);
   assert.equal((await put('場合分け', '|')).plan.pkg, null);
-  assert.match((await put('グラフ', '|')).all, /\\usepackage\{mondaitex\}\n\\usepackage\{tikz\}\n\\begin/);
+  assert.match((await put('\\begin{tikzpicture}', '|')).all, /\\usepackage\{mondaitex\}\n\\usepackage\{tikz\}\n\\begin/);
   assert.equal((await put('分数', '|', { whole: true })).plan.pkg, null); // \input される側
 });
 test('数式の中かどうかを見分ける', async () => {

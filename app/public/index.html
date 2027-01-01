@@ -38,7 +38,7 @@
     <button id="trash" title="消した教材を見る・元に戻す">ゴミ箱</button>
   </nav>
   <div id="work" data-mode="side">
-  <section id="left"><div id="tools"><span id="buttons"></span><span id="ownbuttons"></span><button id="points" title="配点の合計を見る。配点と、大問の順番・番号を直す">大問と配点</button><button id="stock" title="問題のストック。大問を部品として取っておき、ほかの教材に入れる">ストック</button><button id="image" title="画像を選んで入れる（貼り付けやドラッグでも入ります）">画像</button><input id="imagefile" type="file" accept="image/png,image/jpeg,image/webp,.pdf" multiple hidden><div class="seg" role="group" aria-label="原稿の文字の大きさ"><button id="smaller" title="原稿の文字を小さくする">文字−</button><button id="larger" title="原稿の文字を大きくする">文字＋</button></div><button id="locate" title="カーソルのある行をPDFで示す（F8）。PDFをダブルクリックすると、その行へ移ります">PDFの位置へ</button></div><div id="editor"></div><ul id="errors" hidden></ul></section>
+  <section id="left"><div id="tools"><span id="buttons"></span><span id="ownbuttons"></span><button id="points" title="配点の合計を見る。配点と、大問の順番・番号を直す">大問と配点</button><button id="stock" title="問題のストック。大問を部品として取っておき、ほかの教材に入れる">ストック</button><button id="figure" title="グラフや図形を作って入れる。入れた図の中にカーソルを置いて押すと、直せます">図・グラフ</button><button id="image" title="画像を選んで入れる（貼り付けやドラッグでも入ります）">画像</button><input id="imagefile" type="file" accept="image/png,image/jpeg,image/webp,.pdf" multiple hidden><div class="seg" role="group" aria-label="原稿の文字の大きさ"><button id="smaller" title="原稿の文字を小さくする">文字−</button><button id="larger" title="原稿の文字を大きくする">文字＋</button></div><button id="locate" title="カーソルのある行をPDFで示す（F8）。PDFをダブルクリックすると、その行へ移ります">PDFの位置へ</button></div><div id="editor"></div><ul id="errors" hidden></ul></section>
   <div id="split" role="separator" tabindex="0" aria-label="編集とPDFの境目" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" title="ドラッグで割合を変える。ダブルクリックで元の割合に戻す"></div>
   <section id="preview" aria-label="プレビュー" tabindex="0"></section>
   </div>
@@ -102,6 +102,17 @@
     </div>
   </div>
   <menu><button id="stclose">閉じる</button></menu>
+</dialog>
+<dialog id="fg" aria-labelledby="fgtitle">
+  <div class="headline"><h2 id="fgtitle"></h2><label>種類 <select id="fgkind"></select></label></div>
+  <div id="fgbody">
+    <div id="fgform"></div>
+    <div id="fgright">
+      <div id="fgview" tabindex="0" aria-label="図の見本"></div>
+      <p id="fgerr" class="err" role="alert"></p>
+    </div>
+  </div>
+  <menu><label id="fgplaceline">置き方 <select id="fgplace"></select></label><button id="fgclose">やめる</button><button id="fgput" class="primary"></button></menu>
 </dialog>
 <dialog id="ss">
   <form method="dialog">

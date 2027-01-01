@@ -132,6 +132,29 @@ dialog small { color: #51606e; }
 #ss p { margin: 6px 0 0; white-space: pre-line; }
 #pr { width: min(600px, 94vw); }
 #pr label input { margin-right: 6px; }
+#fg { width: min(1060px, 96vw); }
+#fgbody { display: flex; gap: 16px; height: min(64vh, 620px); }
+#fgform { flex: 0 1 520px; min-width: 0; overflow: auto; padding-right: 8px; }
+#fgform input[type=text], #fgform select, #fg .headline select, #fg menu select { padding: 2px 6px; }
+.fgrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 10px; }
+.fgrow > button { padding: 2px 10px; }
+.fgwide { flex: 1 1 100%; }
+.fgwide input { box-sizing: border-box; width: 100%; }
+.fghead { display: flex; justify-content: space-between; align-items: end; margin-bottom: 2px; }
+.fghead select { font-size: 12px; }
+#fgitems { margin: 0 0 8px; padding: 0; list-style: none; }
+#fgitems li { margin-bottom: 6px; border: 1px solid #cfd6dd; border-radius: 4px; padding: 6px 8px; background: #f7f9fb; }
+#fgitems li > div:first-child { display: flex; align-items: center; gap: 8px; }
+#fgitems li input.wide { flex: 1; min-width: 0; }
+#fgitems li button { padding: 2px 8px; }
+#fgitems b { flex: none; width: 2.2em; }
+.fgmore { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 6px; font-size: 13px; }
+#fgright { display: flex; flex: 1 1 360px; flex-direction: column; min-width: 0; }
+#fgview { flex: 1; min-height: 0; overflow: auto; border: 1px solid #cfd6dd; background: #fff; padding: 6px; }
+#fgview canvas { display: block; margin: auto; max-width: 100%; }
+#fgview.stale canvas { opacity: .35; }
+#fgerr { min-height: 1.4em; margin: 6px 0 0; }
+#fgplaceline { margin-right: auto; }
 #pr .rows small { overflow-wrap: anywhere; }
 #prnote, #pr p { margin: 8px 0; color: #51606e; }
 #pr .err { color: #b3261e; }

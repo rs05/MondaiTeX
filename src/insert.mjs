@@ -28,7 +28,7 @@ export function packageChange(src, names = []) {
 }
 
 // 返り値: 変更の一覧（元のソースでの位置）、入れた行の直後のカーソル位置、本文の外だったので末尾に回したか
-export function planInsert(src, pos, line) {
+export function planInsert(src, pos, line, needs = ['graphicx']) {
   const begin = beginOf(src);
   const end = live(src, /\\end\{document\}/g);
   const changes = [];
@@ -38,7 +38,7 @@ export function planInsert(src, pos, line) {
       pos = end >= 0 ? lineStart(src, end) : src.length;
       moved = true;
     }
-    const pkg = packageChange(src, ['graphicx']);
+    const pkg = packageChange(src, needs);
     if (pkg) changes.push(pkg);
   }
   const atEndDocument = end >= 0 && pos === lineStart(src, end);

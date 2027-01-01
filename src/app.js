@@ -18,6 +18,7 @@ import { points } from './points.js';
 import { printing } from './print.js';
 import { bytes, openPdf } from './pdfview.js';
 import { stock } from './stock.js';
+import { figures } from './figures.js';
 
 const DELAY = 800;
 
@@ -417,6 +418,10 @@ function insertPlan({ changes, line }) {
   edit(changes);
   if (line) goLine(line);
 }
+figures({
+  current: () => current, text, selection, insert: insertPlan,
+  goTo: (pos) => { view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: 'center' }) }); view.focus(); },
+});
 stock({ current: () => current, text, selection, insert: insertPlan, refreshTrash: () => refreshTrash() });
 
 // ---- 教材 ----

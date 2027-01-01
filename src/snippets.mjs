@@ -31,7 +31,7 @@ export const SNIPPETS = [
   text('\\kotae', '空欄（解答版では答えが入る）', '\\kotae{«答え»}', { button: '空欄', needs: M }),
   text('\\haiten', '配点', '\\haiten{«5»}', { button: '配点', needs: M, fill: false }),
   block('\\begin{tabular}', '表', '\\begin{center}\n\t\\begin{tabular}{|c|c|c|}\n\t\t\\hline\n\t\t«$x$» & «1» & «2» \\\\ \\hline\n\t\t«$y$» & «3» & «4» \\\\ \\hline\n\t\\end{tabular}\n\\end{center}', { button: '表' }),
-  block('\\begin{tikzpicture}', 'グラフ', '\\begin{center}\n\t\\begin{tikzpicture}[scale=.8]\n\t\t\\draw[->] (-3,0) -- (3,0) node[right] {$x$};\n\t\t\\draw[->] (0,-1) -- (0,5) node[above] {$y$};\n\t\t\\draw (0,0) node[below left] {O};\n\t\t\\draw[thick,domain=«-2.1»:«2.1»,samples=50] plot (\\x,{«\\x*\\x»});\n\t\\end{tikzpicture}\n\\end{center}', { button: 'グラフ', needs: ['tikz'] }),
+  block('\\begin{tikzpicture}', 'グラフ', '\\begin{center}\n\t\\begin{tikzpicture}[scale=.8]\n\t\t\\draw[->] (-3,0) -- (3,0) node[right] {$x$};\n\t\t\\draw[->] (0,-1) -- (0,5) node[above] {$y$};\n\t\t\\draw (0,0) node[below left] {O};\n\t\t\\draw[thick,domain=«-2.1»:«2.1»,samples=50] plot (\\x,{«\\x*\\x»});\n\t\\end{tikzpicture}\n\\end{center}', { needs: ['tikz'] }),
 
   block('\\kaitouran', '書き込み用の余白', '\\kaitouran{«4cm»}', { needs: M }),
   block('\\kaitouwaku', '番号つきの解答欄', '\\kaitouwaku{«(1)»}{«2cm»}{«答え»}', { needs: M }),
