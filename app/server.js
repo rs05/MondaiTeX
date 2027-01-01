@@ -19,6 +19,7 @@ const { readSettings, writeSettings } = require('./settings.js');
 const { shortcutState, makeShortcut } = require('./shortcut.js');
 const { sources, prepareImages, storeImage } = require('./images.js');
 const { makeSheet } = require('./sheet.mjs');
+const { PAPERS, fitTo, scaleTex } = require('./paper.mjs');
 
 const DOCS = path.join(ROOT, 'documents');
 const LAYOUTS = path.join(ROOT, 'config', 'layouts.json');
@@ -332,16 +333,41 @@ async function preview(body) {
   return r.superseded ? r : { ...r, pdf: r.pdf && r.pdf.toString('base64') };
 }
 
-async function print({ name }) {
+// できたPDFを、ほかの用紙の大きさに拡大・縮小する。もともとその大きさなら null
+async function resize(pdf, paper) {
+  const dir = path.join(WORK, 'print');
+  await fsp.mkdir(dir, { recursive: true });
+  const at = (f) => path.join(dir, f);
+  for (const f of ['scale.dvi', 'scale.pdf']) await fsp.rm(at(f), { force: true });
+  await fsp.writeFile(at('in.pdf'), pdf);
+  const size = await extractSize(at('in.pdf')) || '';
+  const [, w, h] = /%%HiResBoundingBox: 0\.0+ 0\.0+ ([\d.]+) ([\d.]+)/.exec(size) || [];
+  const [, pages] = /%%Pages: (\d+)/.exec(size) || [];
+  const fail = new HttpError(500, 'PDFの大きさを変えられませんでした。用紙を「原稿のまま」にして作ってください。');
+  if (!w || !pages) throw fail;
+  const fit = fitTo(Number(w), Number(h), paper);
+  if (!fit) return null;
+  const deadline = Date.now() + LIMIT_MS;
+  await fsp.writeFile(at('scale.tex'), scaleTex({ file: 'in.pdf', pages: Number(pages), w: Number(w), h: Number(h), fit }));
+  await tex('uplatex.exe', ['-no-shell-escape', '-interaction=nonstopmode', 'scale.tex'], dir, deadline);
+  const r = await tex('dvipdfmx.exe', ['-q', '-o', 'scale.pdf', 'scale.dvi'], dir, deadline);
+  if (r.code !== 0) throw fail;
+  return fsp.readFile(at('scale.pdf'));
+}
+
+// kinds の種類のPDFを作り、決まった名前（教材の名前_問題.pdf など）で保存する。1つでもエラーがあれば、どれも保存しない。
+async function print({ name, kinds = ['mondai', 'kaitou'], paper = 'same' }) {
+  if (!Array.isArray(kinds) || !kinds.length || !kinds.every((k) => Object.hasOwn(VARIANTS, k))) throw new HttpError(400, '作るものを1つ以上選んでください。');
+  if (paper !== 'same' && !Object.hasOwn(PAPERS, paper)) throw new HttpError(400, 'その用紙には対応していません。');
   const { text: source } = await readDoc(name);
   return enqueue('print', async () => {
     const files = [];
     const built = [];
-    for (const variant of ['mondai', 'kaitou']) {
-      const { label } = VARIANTS[variant];
+    for (const variant of Object.keys(VARIANTS).filter((k) => kinds.includes(k))) {
       const r = await compile({ name, source, variant, full: true });
       if (r.errors.length || !r.pdf) return { files, errors: r.errors };
-      built.push([docPath(`${name}_${label}`, '.pdf'), r.pdf]);
+      const scaled = paper === 'same' ? null : await resize(r.pdf, paper);
+      built.push([docPath(name, `_${VARIANTS[variant].label}${scaled ? `_${paper}` : ''}.pdf`), scaled || r.pdf]);
     }
     for (const [file, pdf] of built) {
       try {

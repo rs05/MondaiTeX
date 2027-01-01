@@ -107,5 +107,10 @@ dialog small { color: #51606e; }
 #ptbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
 #ptsum { font-size: 18px; }
 .bad { color: #b3261e; }
+#pr { width: min(600px, 94vw); }
+#pr label input { margin-right: 6px; }
+#pr .rows small { overflow-wrap: anywhere; }
+#prnote, #pr p { margin: 8px 0; color: #51606e; }
+#pr .err { color: #b3261e; }
 #tr { width: min(620px, 92vw); }
 menu { display: flex; justify-content: flex-end; gap: 8px; margin: 12px 0 0; padding: 0; }

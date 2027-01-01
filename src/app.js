@@ -15,6 +15,7 @@ import { $, api, button, guard, notice, status } from './ui.js';
 import { library } from './library.js';
 import { settings } from './settings.js';
 import { points } from './points.js';
+import { printing } from './print.js';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.mjs';
@@ -189,7 +190,7 @@ function showErrors(errors, warnings = []) {
 }
 
 // ---- プレビュー。全ページを裏で描き終えてから差し替え、スクロール位置を保つ ----
-let shown = { sync: [], widths: [], texts: [] }; // いま右に出ているPDFの、行との対応・ページの幅（pt）・文字の場所
+let shown = { sync: [], widths: [], texts: [], page: null }; // いま右に出ているPDFの、行との対応・ページの幅（pt）・文字の場所
 let latest = null; // いちばん新しいPDF { data, sync }。幅が変わったときに、組み直さずに描き直す
 let drawing = 0;
 let drawnWidth = 0;
@@ -212,11 +213,13 @@ async function draw(seq = null) {
     const canvases = [];
     const widths = [];
     const texts = [];
+    let first = null;
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
       const size = page.getViewport({ scale: 1 });
       if (mine !== drawing) return;
       if (i === 1) {
+        first = [size.width, size.height];
         firstPage(size);
         full = Math.max(box.clientWidth - 32, 200);
         drawnWidth = full;
@@ -239,7 +242,7 @@ async function draw(seq = null) {
     const { scrollTop, scrollLeft } = box;
     box.replaceChildren(...canvases);
     box.scrollTo(scrollLeft, scrollTop);
-    shown = { sync, widths, texts };
+    shown = { sync, widths, texts, page: first };
   } finally {
     await task.destroy();
   }
@@ -393,6 +396,8 @@ $('imagefile').onchange = () => {
 };
 // 大問・解答などは、mondaitex を読み込んでいる教材でだけ使える。
 const showOwnButtons = () => { $('ownbuttons').hidden = !hasPackage(text(), MONDAITEX); };
+
+const set = settings({ resized: () => view.requestMeasure() });
 
 // ---- 大問と配点 ----
 const edit = (changes) => view.dispatch({ changes, userEvent: 'input' });
@@ -559,17 +564,9 @@ $('sheetdoc').onclick = guard(async () => {
   await open(name);
   notice(`解答用紙を「${name}」にしました。ここを直しても「${from}」は変わりません。「${from}」を直しても、こちらには反映されません。`);
 });
-$('print').onclick = guard(async () => {
-  if (!current) return;
-  $('print').disabled = true;
-  try {
-    await save();
-    status('印刷用PDFを作っています…');
-    const r = await api('POST', 'print', { name: current.name });
-    if (r.errors.length) { showErrors(r.errors); status('エラーがあるため、印刷用PDFは作っていません', true); } else status(`問題と解答のPDFを documents フォルダに保存しました: ${r.files.join('、')}`);
-  } finally {
-    $('print').disabled = false;
-  }
+printing({
+  current: () => current, text, save, showErrors, settings: set,
+  page: () => shown.page,
 });
 $('quit').onclick = guard(async () => {
   await save();
@@ -577,8 +574,6 @@ $('quit').onclick = guard(async () => {
   document.body.textContent = 'MondaiTeX を終了しました。このタブは閉じてかまいません。';
 });
 window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
-
-const set = settings({ resized: () => view.requestMeasure() });
 
 toggleList(window.innerWidth >= 1200);
 guard(async () => {

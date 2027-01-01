@@ -84,6 +84,15 @@
   </div>
   <menu><button id="ptclose" class="primary">閉じる</button></menu>
 </dialog>
+<dialog id="pr" aria-labelledby="prtitle">
+  <h2 id="prtitle">印刷用PDFを作る</h2>
+  <ul id="prkinds" class="rows"></ul>
+  <p id="prnote"></p>
+  <label>用紙 <select id="prpaper"></select></label> <span id="prscale"></span>
+  <p>documents フォルダに、上の名前で保存します。同じ名前のPDFがあれば、新しいものに置きかえます。</p>
+  <p id="prerr" class="err" role="alert"></p>
+  <menu><button id="prclose">やめる</button><button id="prmake" class="primary">作る</button></menu>
+</dialog>
 <dialog id="set" aria-labelledby="settitle">
   <h2 id="settitle">設定</h2>
   <dl>
