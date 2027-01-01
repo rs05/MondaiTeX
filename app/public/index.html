@@ -33,7 +33,7 @@
     <button id="trash" title="消した教材を見る・元に戻す">ゴミ箱</button>
   </nav>
   <div id="work" data-mode="side">
-  <section id="left"><div id="tools"><span id="buttons"></span><span id="ownbuttons"></span><button id="image" title="画像を選んで入れる（貼り付けやドラッグでも入ります）">画像</button><input id="imagefile" type="file" accept="image/png,image/jpeg,image/webp,.pdf" multiple hidden><div class="seg" role="group" aria-label="原稿の文字の大きさ"><button id="smaller" title="原稿の文字を小さくする">文字−</button><button id="larger" title="原稿の文字を大きくする">文字＋</button></div><button id="locate" title="カーソルのある行をPDFで示す（F8）。PDFをダブルクリックすると、その行へ移ります">PDFの位置へ</button></div><div id="editor"></div><ul id="errors" hidden></ul></section>
+  <section id="left"><div id="tools"><span id="buttons"></span><span id="ownbuttons"></span><button id="points" title="配点の合計を見る。配点と、大問の順番・番号を直す">大問と配点</button><button id="image" title="画像を選んで入れる（貼り付けやドラッグでも入ります）">画像</button><input id="imagefile" type="file" accept="image/png,image/jpeg,image/webp,.pdf" multiple hidden><div class="seg" role="group" aria-label="原稿の文字の大きさ"><button id="smaller" title="原稿の文字を小さくする">文字−</button><button id="larger" title="原稿の文字を大きくする">文字＋</button></div><button id="locate" title="カーソルのある行をPDFで示す（F8）。PDFをダブルクリックすると、その行へ移ります">PDFの位置へ</button></div><div id="editor"></div><ul id="errors" hidden></ul></section>
   <div id="split" role="separator" tabindex="0" aria-label="編集とPDFの境目" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" title="ドラッグで割合を変える。ダブルクリックで元の割合に戻す"></div>
   <section id="preview" aria-label="プレビュー" tabindex="0"></section>
   </div>
@@ -66,6 +66,17 @@
   <p id="trnote"></p>
   <ul id="trlist" class="rows"></ul>
   <menu><button id="trempty">空にする</button><button id="trclose" class="primary">閉じる</button></menu>
+</dialog>
+<dialog id="pt" aria-labelledby="pttitle">
+  <h2 id="pttitle">大問と配点</h2>
+  <ul id="ptlist" class="rows"></ul>
+  <p id="ptnote"></p>
+  <div id="ptbar">
+    <span><b id="ptsum"></b>　満点 <input id="ptgoal" type="text" inputmode="numeric" maxlength="3" placeholder="なし" aria-label="満点"> 点　<span id="ptrest" role="status"></span></span>
+    <span id="ptfill"><span id="ptempty"></span> <input id="pteach" type="text" inputmode="numeric" maxlength="3" value="5" aria-label="1問の配点"> 点ずつ <button id="ptput">入れる</button></span>
+    <label id="ptnumber">大問の番号の始まり <input id="ptfirst" type="text" inputmode="numeric" maxlength="2"></label>
+  </div>
+  <menu><button id="ptclose" class="primary">閉じる</button></menu>
 </dialog>
 <dialog id="set" aria-labelledby="settitle">
   <h2 id="settitle">設定</h2>

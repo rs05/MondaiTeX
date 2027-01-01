@@ -14,6 +14,7 @@ import { prepareImage } from './image.js';
 import { $, api, button, guard, notice, status } from './ui.js';
 import { library } from './library.js';
 import { settings } from './settings.js';
+import { points } from './points.js';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.mjs';
@@ -138,6 +139,7 @@ const update = guard(async () => {
   const seq = ++compileSeq;
   const doc = current;
   showOwnButtons();
+  pointsPanel.refresh();
   let saveError = null;
   await save().catch((e) => { saveError = e; });
   status('組版しています…');
@@ -391,6 +393,18 @@ $('imagefile').onchange = () => {
 };
 // 大問・解答などは、mondaitex を読み込んでいる教材でだけ使える。
 const showOwnButtons = () => { $('ownbuttons').hidden = !hasPackage(text(), MONDAITEX); };
+
+// ---- 大問と配点 ----
+const edit = (changes) => view.dispatch({ changes, userEvent: 'input' });
+const pointsPanel = points({
+  text, edit, goLine,
+  total: () => layout.total || 0,
+  async setTotal(n) {
+    if (n) layout.total = n; else delete layout.total;
+    await saveLayout();
+    pointsPanel.refresh();
+  },
+});
 
 // ---- 教材 ----
 const { refresh: refreshList, mark: markCurrent } = library({

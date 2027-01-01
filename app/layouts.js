@@ -1,5 +1,5 @@
 'use strict';
-// 教材ごとの並べ方（左右・上下・PDFだけ）と境目の位置を、config/layouts.json に覚える。
+// 教材ごとの並べ方（左右・上下・PDFだけ）と境目の位置、配点の満点を、config/layouts.json に覚える。
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 
@@ -11,6 +11,7 @@ function cleanLayout(v) {
   const out = {};
   if (v && MODES.includes(v.mode)) out.mode = v.mode;
   for (const k of ['side', 'stack']) if (v && SPLIT(v[k])) out[k] = Math.round(v[k] * 1000) / 1000;
+  if (v && Number.isInteger(v.total) && v.total > 0 && v.total <= 999) out.total = v.total; // 配点の満点
   return out;
 }
 

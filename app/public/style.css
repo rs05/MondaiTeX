@@ -89,5 +89,18 @@ dialog small { color: #51606e; }
 #set dt { font-weight: bold; }
 #set dd { margin: 4px 0 16px; }
 #set dd p { margin: 4px 0; }
+#pt { width: min(760px, 94vw); }
+#pt input { width: 4em; padding: 2px 6px; text-align: right; }
+#pt .rows li { padding: 3px 2px; }
+#pt .rows .big { background: #f2f6fa; }
+#pt .rows .none { background: #fff9e6; }
+#pt .rows button.grow { border: 0; background: none; padding: 2px 6px; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+#pt .rows button.grow:hover { background: #e6edf4; }
+#pt .rows li > button:not(.grow) { padding: 2px 8px; }
+.pts { flex: none; }
+#ptnote { white-space: pre-line; color: #51606e; margin: 8px 0; }
+#ptbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+#ptsum { font-size: 18px; }
+.bad { color: #b3261e; }
 #tr { width: min(620px, 92vw); }
 menu { display: flex; justify-content: flex-end; gap: 8px; margin: 12px 0 0; padding: 0; }

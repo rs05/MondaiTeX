@@ -39,3 +39,8 @@ test('教材ごとに覚え、なくなった教材の分は消す。壊れた�
   await writeLayout(file, '考査', { mode: 'side' }, ['考査']);
   assert.deepEqual(await readLayout(file, '考査'), { mode: 'side' });
 });
+
+test('配点の満点も教材ごとに覚える。正しくない値は捨てる', () => {
+  assert.deepEqual(cleanLayout({ mode: 'side', total: 100 }), { mode: 'side', total: 100 });
+  for (const total of [0, -1, 1.5, 1000, '100']) assert.deepEqual(cleanLayout({ total }), {});
+});
