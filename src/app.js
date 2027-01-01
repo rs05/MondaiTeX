@@ -7,6 +7,7 @@ import { StreamLanguage } from '@codemirror/language';
 import { lintGutter, setDiagnostics } from '@codemirror/lint';
 import { hasPackage, planInsert, planSnippet } from './insert.mjs';
 import { latexMode } from './latex.mjs';
+import { autoMode, DEFAULT_SPLIT, splitAt } from './layout.mjs';
 import { complete, SNIPPETS } from './snippets.mjs';
 import { lineAt, placeOf, refineLine, textAt } from './sync.mjs';
 import { prepareImage } from './image.js';
@@ -117,7 +118,7 @@ window.addEventListener('dragover', (ev) => { if (ev.dataTransfer.types.includes
 window.addEventListener('drop', (ev) => {
   if (ev.defaultPrevented || !ev.dataTransfer.files.length) return;
   ev.preventDefault();
-  status('画像は、左の編集画面の入れたい行に落としてください。', true);
+  status('画像は、編集画面の入れたい行に落としてください。', true);
 });
 
 function schedule() {
@@ -164,7 +165,7 @@ const update = guard(async () => {
   $('preview').classList.toggle('stale', !r.pdf);
   if (seq !== compileSeq) return;
   if (saveError) status(saveError.message, true);
-  else if (r.errors.length) status(`エラーが${r.errors.length}件あります`, true);
+  else if (r.errors.length) status(`エラーが${r.errors.length}件あります${shownMode() === 'pdf' ? '（「左右」か「上下」にすると説明が出ます）' : ''}`, true);
   else status(`保存しました・${(r.ms / 1000).toFixed(1)}秒で更新`);
 });
 
@@ -193,19 +194,39 @@ function showErrors(errors) {
 
 // ---- プレビュー。全ページを裏で描き終えてから差し替え、スクロール位置を保つ ----
 let shown = { sync: [], widths: [], texts: [] }; // いま右に出ているPDFの、行との対応・ページの幅（pt）・文字の場所
-async function showPdf(data, seq, sync) {
+let latest = null; // いちばん新しいPDF { data, sync }。幅が変わったときに、組み直さずに描き直す
+let drawing = 0;
+let drawnWidth = 0;
+function showPdf(data, seq, sync) {
+  latest = { data, sync };
+  return draw(seq);
+}
+
+const MAX_ZOOM = 1.5 * 96 / 72; // 広い画面でも、実物の1.5倍より大きくしない
+// seq は、あとから次の組版が始まっていたらやめるための番号（描き直しでは null）
+async function draw(seq = null) {
+  const { data, sync } = latest;
+  const mine = ++drawing;
   const box = $('preview');
-  const task = pdfjs.getDocument({ data, isEvalSupported: false, cMapUrl: '/cmaps/', cMapPacked: true });
+  const task = pdfjs.getDocument({ data: data.slice(), isEvalSupported: false, cMapUrl: '/cmaps/', cMapPacked: true });
   const pdf = await task.promise;
   try {
     const ratio = window.devicePixelRatio || 1;
+    let full = 0;
     const canvases = [];
     const widths = [];
     const texts = [];
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
-      const width = Math.max(box.clientWidth - 32, 200);
-      widths.push(page.getViewport({ scale: 1 }).width);
+      const size = page.getViewport({ scale: 1 });
+      if (mine !== drawing) return;
+      if (i === 1) {
+        firstPage(size);
+        full = Math.max(box.clientWidth - 32, 200);
+        drawnWidth = full;
+      }
+      const width = Math.min(full, size.width * MAX_ZOOM);
+      widths.push(size.width);
       const scale = width / widths[i - 1];
       const top = page.view[3];
       texts.push((await page.getTextContent()).items.filter((t) => t.str.trim() && t.width > 0)
@@ -214,9 +235,9 @@ async function showPdf(data, seq, sync) {
       const canvas = document.createElement('canvas');
       canvas.width = Math.floor(viewport.width);
       canvas.height = Math.floor(viewport.height);
-      canvas.style.width = `${width}px`;
+      canvas.style.width = `min(100%, ${size.width * MAX_ZOOM}px)`;
       await page.render({ canvas, viewport }).promise;
-      if (seq !== compileSeq) return;
+      if (mine !== drawing || (seq !== null && seq !== compileSeq)) return;
       canvases.push(canvas);
     }
     const { scrollTop, scrollLeft } = box;
@@ -227,6 +248,101 @@ async function showPdf(data, seq, sync) {
     await task.destroy();
   }
 }
+
+// ---- 並べ方 ----
+let layout = {}; // この教材で覚えているもの { mode, side, stack }。mode は自分で選んだときだけ
+let opened = false; // 開いたばかりで、用紙の向きがまだわからない
+let editMode = 'side'; // 編集画面が出ている並べ方のうち、最後に使ったもの
+const shownMode = () => $('work').dataset.mode;
+
+function applyMode(mode) {
+  $('work').dataset.mode = mode;
+  for (const m of ['side', 'stack', 'pdf']) $(`m-${m}`).setAttribute('aria-pressed', String(m === mode));
+  if (mode === 'pdf') return;
+  editMode = mode;
+  const split = layout[mode] || DEFAULT_SPLIT[mode];
+  $('work').style.setProperty('--split', split);
+  $('split').setAttribute('aria-orientation', mode === 'side' ? 'vertical' : 'horizontal');
+  $('split').setAttribute('aria-valuenow', Math.round(split * 100));
+}
+function restoreLayout(saved) {
+  layout = { ...saved };
+  opened = true;
+  applyMode(layout.mode || editMode);
+}
+function firstPage({ width, height }) {
+  if (!opened) return;
+  opened = false;
+  if (!layout.mode) applyMode(autoMode(width, height));
+  else if (layout.mode === 'pdf') editMode = autoMode(width, height);
+}
+const saveLayout = guard(async () => {
+  if (current) await api('PUT', `documents/${encodeURIComponent(current.name)}/layout`, layout);
+});
+for (const m of ['side', 'stack', 'pdf']) {
+  $(`m-${m}`).onclick = () => {
+    layout.mode = m;
+    applyMode(m);
+    saveLayout();
+  };
+}
+
+// 境目。ドラッグか矢印キーで動かし、ダブルクリックで初めの割合に戻す。
+const MIN_PANE = { side: 260, stack: 150 };
+function moveSplit(pos) {
+  const mode = shownMode();
+  const box = $('work').getBoundingClientRect();
+  const bar = $('split').getBoundingClientRect();
+  const total = mode === 'side' ? box.width - bar.width : box.height - bar.height;
+  layout[mode] = splitAt(pos, total, MIN_PANE[mode]);
+  applyMode(mode);
+}
+const leftSize = () => { const r = $('left').getBoundingClientRect(); return shownMode() === 'side' ? r.width : r.height; };
+$('split').addEventListener('pointerdown', (ev) => {
+  if (ev.button !== 0) return;
+  ev.preventDefault();
+  const at = (e) => (shownMode() === 'side' ? e.clientX : e.clientY);
+  const offset = leftSize() - at(ev);
+  let moved = false;
+  const move = (e) => { moved = true; moveSplit(at(e) + offset); };
+  const end = () => {
+    $('split').removeEventListener('pointermove', move);
+    $('split').removeEventListener('pointerup', end);
+    $('split').removeEventListener('pointercancel', end);
+    if (moved) saveLayout();
+  };
+  $('split').setPointerCapture(ev.pointerId);
+  $('split').addEventListener('pointermove', move);
+  $('split').addEventListener('pointerup', end);
+  $('split').addEventListener('pointercancel', end);
+});
+$('split').addEventListener('keydown', (ev) => {
+  const step = { ArrowLeft: -24, ArrowUp: -24, ArrowRight: 24, ArrowDown: 24 }[ev.key];
+  if (!step) return;
+  ev.preventDefault();
+  moveSplit(leftSize() + step);
+  saveLayout();
+});
+$('split').addEventListener('dblclick', () => {
+  delete layout[shownMode()];
+  applyMode(shownMode());
+  saveLayout();
+});
+
+// PDFの欄の幅が変わったら、見ている場所を保って伸び縮みさせ、落ち着いてからくっきり描き直す。
+let paneWidth = 0;
+let redrawTimer = 0;
+new ResizeObserver(([e]) => {
+  const width = e.contentRect.width;
+  const box = e.target;
+  if (!box.isConnected) return; // 終了したあと
+  if (paneWidth && box.firstElementChild) box.scrollTop *= width / paneWidth;
+  paneWidth = width;
+  clearTimeout(redrawTimer);
+  redrawTimer = setTimeout(() => {
+    if (latest && box.isConnected && Math.abs(box.clientWidth - 32 - drawnWidth) > 1) guard(draw)();
+  }, 200);
+}).observe($('preview'));
 
 // ---- PDFと原稿の行き来 ----
 $('preview').addEventListener('dblclick', (ev) => {
@@ -239,6 +355,7 @@ $('preview').addEventListener('dblclick', (ev) => {
   if (!line) return status('この場所に対応する行が見つかりません。', true);
   const { doc } = view.state;
   const l = doc.line(refineLine(doc.toString().split('\n'), line, textAt(shown.texts[page], x, y)));
+  if (shownMode() === 'pdf') applyMode(editMode); // 原稿が隠れていたら出す。覚えた並べ方は変えない
   view.dispatch({ selection: { anchor: l.from }, effects: EditorView.scrollIntoView(l.from, { y: 'center' }) });
   view.focus();
 });
@@ -327,7 +444,7 @@ function toggleList(on) {
   $('side').hidden = !on;
   $('list').setAttribute('aria-expanded', String(on));
 }
-$('list').onclick = () => { toggleList($('side').hidden); update(); };
+$('list').onclick = () => toggleList($('side').hidden);
 
 async function open(name) {
   await save();
@@ -337,6 +454,9 @@ async function open(name) {
   dirty = false;
   notice(!d.converted ? '' : `${d.converted.from} のファイルだったので UTF-8 に変換しました。元のファイルは「${d.converted.backup}」として documents フォルダに残してあります。`);
   markCurrent();
+  latest = null;
+  drawing++;
+  restoreLayout(d.layout);
   $('preview').replaceChildren();
   $('preview').scrollTo(0, 0);
   await update();
@@ -439,7 +559,7 @@ $('print').onclick = guard(async () => {
     await save();
     status('印刷用PDFを作っています…');
     const r = await api('POST', 'print', { name: current.name });
-    if (r.errors.length) { showErrors(r.errors); status('エラーがあるため、印刷用PDFは作っていません', true); } else status(`documents フォルダに保存しました: ${r.files.join('、')}`);
+    if (r.errors.length) { showErrors(r.errors); status('エラーがあるため、印刷用PDFは作っていません', true); } else status(`問題と解答のPDFを documents フォルダに保存しました: ${r.files.join('、')}`);
   } finally {
     $('print').disabled = false;
   }

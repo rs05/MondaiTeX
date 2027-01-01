@@ -15,10 +15,14 @@
   <span class="seg" role="group" aria-label="表示する版">
     <button id="v-mondai" aria-pressed="true">問題版</button><button id="v-kaitou" aria-pressed="false">解答版</button>
   </span>
+  <span class="seg" role="group" aria-label="並べ方">
+    <button id="m-side" aria-pressed="true" title="編集とPDFを左右に並べる">左右</button><button id="m-stack" aria-pressed="false" title="編集とPDFを上下に並べる。横長のプリント向き">上下</button><button id="m-pdf" aria-pressed="false" title="PDFだけを大きく出す">PDFだけ</button>
+  </span>
   <button id="print" class="primary">印刷用PDFを作る</button>
   <span id="status" role="status"></span>
   <button id="quit">終了</button>
 </header>
+<p id="notice" role="status" hidden></p>
 <main>
   <nav id="side" aria-label="教材一覧" hidden>
     <button id="new">新しく作る</button>
@@ -26,8 +30,11 @@
     <ul id="docs"></ul>
     <p id="nodocs" hidden>あてはまる教材がありません。</p>
   </nav>
-  <section id="left"><p id="notice" role="status" hidden></p><div id="tools"><span id="buttons"></span><span id="ownbuttons"></span><button id="image" title="画像を選んで入れる（貼り付けやドラッグでも入ります）">画像</button><input id="imagefile" type="file" accept="image/png,image/jpeg,image/webp,.pdf" multiple hidden><button id="locate" title="カーソルのある行をPDFで示す（F8）。PDFをダブルクリックすると、その行へ移ります">PDFの位置へ</button></div><div id="editor"></div><ul id="errors" hidden></ul></section>
+  <div id="work" data-mode="side">
+  <section id="left"><div id="tools"><span id="buttons"></span><span id="ownbuttons"></span><button id="image" title="画像を選んで入れる（貼り付けやドラッグでも入ります）">画像</button><input id="imagefile" type="file" accept="image/png,image/jpeg,image/webp,.pdf" multiple hidden><button id="locate" title="カーソルのある行をPDFで示す（F8）。PDFをダブルクリックすると、その行へ移ります">PDFの位置へ</button></div><div id="editor"></div><ul id="errors" hidden></ul></section>
+  <div id="split" role="separator" tabindex="0" aria-label="編集とPDFの境目" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" title="ドラッグで割合を変える。ダブルクリックで元の割合に戻す"></div>
   <section id="preview" aria-label="プレビュー" tabindex="0"></section>
+  </div>
 </main>
 <dialog id="dlg">
   <form method="dialog">

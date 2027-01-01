@@ -11,9 +11,11 @@ const { parseLog } = require('./texlog.js');
 const { decodeText, LABELS } = require('./encoding.js');
 const { readSync } = require('./synctex.js');
 const { keepVersion, listVersions, readVersion } = require('./history.js');
+const { readLayout, writeLayout } = require('./layouts.js');
 const { prepareImages, storeImage } = require('./images.js');
 
 const DOCS = path.join(ROOT, 'documents');
+const LAYOUTS = path.join(ROOT, 'config', 'layouts.json');
 const WORK = path.join(ROOT, 'work', 'compile');
 const STATE = path.join(ROOT, 'work', 'server.json');
 const PUBLIC = path.join(__dirname, 'public');
@@ -76,7 +78,7 @@ const opening = new Map(); // 同じ教材を同時に変換しない
 function openDoc(name) {
   const run = (opening.get(name) || Promise.resolve()).catch(() => {}).then(async () => {
     const { text, encoding, buf } = await readDoc(name);
-    const out = { name, source: text, rev: revOf(text) };
+    const out = { name, source: text, rev: revOf(text), layout: await readLayout(LAYOUTS, name) };
     if (encoding !== 'utf-8') {
       const backup = await keepOriginal(name, buf, LABELS[encoding]);
       await writeDoc(name, text);
@@ -132,6 +134,14 @@ async function saveDoc(name, { source, rev }) {
   }
   await writeDoc(name, source);
   return { rev: next, historyFailed };
+}
+
+async function saveLayout(name, layout) {
+  docPath(name);
+  const names = (await listDocs()).map((d) => d.name);
+  if (!names.includes(name)) throw new HttpError(404, 'その教材は見つかりません。');
+  await writeLayout(LAYOUTS, name, layout, names);
+  return { ok: true };
 }
 
 async function version(name, id) {
@@ -296,10 +306,14 @@ async function api(req, route, query) {
   if (key === 'POST compile') return preview(await readBody(req));
   if (key === 'POST print') return print(await readBody(req));
   if (key === 'POST quit') { setTimeout(shutdown, 100); return { ok: true }; }
-  const m = /^documents\/([^/]+)(\/history(?:\/([\w-]+))?)?$/.exec(route);
+  const m = /^documents\/([^/]+)(\/layout|\/history(?:\/([\w-]+))?)?$/.exec(route);
   if (m) {
     let name;
     try { name = decodeURIComponent(m[1]); } catch { throw new HttpError(400, '名前が正しくありません。'); }
+    if (m[2] === '/layout') {
+      if (req.method === 'PUT') return saveLayout(name, await readBody(req));
+      throw new HttpError(404, '見つかりません。');
+    }
     if (m[2]) {
       if (req.method === 'GET') return version(name, m[3]);
       throw new HttpError(404, '見つかりません。');
