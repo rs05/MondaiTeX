@@ -10,6 +10,7 @@ const { ROOT, TEXBIN, texEnv } = require('./setup/env.js');
 const { parseLog } = require('./texlog.js');
 const { decodeText, LABELS } = require('./encoding.js');
 const { readSync } = require('./synctex.js');
+const { keepVersion, listVersions, readVersion } = require('./history.js');
 const { prepareImages, storeImage } = require('./images.js');
 
 const DOCS = path.join(ROOT, 'documents');
@@ -96,10 +97,14 @@ async function listDocs() {
   return out.sort((a, b) => b.mtime - a.mtime);
 }
 
-async function createDoc({ name, template }) {
+// from があれば、その教材の複製を作る。
+async function createDoc({ name, template, from }) {
+  if (from !== undefined) return addDoc(name, (await readDoc(from)).text);
   const list = JSON.parse(await fsp.readFile(path.join(TEMPLATES, 'templates.json'), 'utf8'));
   if (!list.some((t) => t.id === template)) throw new HttpError(400, 'テンプレートが見つかりません。');
-  const src = await fsp.readFile(path.join(TEMPLATES, template + '.tex'), 'utf8');
+  return addDoc(name, await fsp.readFile(path.join(TEMPLATES, template + '.tex'), 'utf8'));
+}
+async function addDoc(name, src) {
   try {
     await fsp.writeFile(docPath(name), src, { flag: 'wx' });
   } catch (e) {
@@ -116,8 +121,26 @@ async function saveDoc(name, { source, rev }) {
   const next = revOf(source);
   if (cur === next) return { rev: next };
   if (rev !== cur || disk.encoding !== 'utf-8') throw new HttpError(409, 'この教材は別の画面か別のソフトで変更されています。上書きを避けるため保存していません。');
+  // 履歴を残せなくても、保存は止めない。
+  let historyFailed = false;
+  try {
+    const { mtimeMs } = await fsp.stat(docPath(name));
+    await keepVersion(DOCS, name, { buf: disk.buf, time: mtimeMs, rev: cur });
+  } catch (e) {
+    console.error(e);
+    historyFailed = true;
+  }
   await writeDoc(name, source);
-  return { rev: next };
+  return { rev: next, historyFailed };
+}
+
+async function version(name, id) {
+  docPath(name);
+  if (!id) return listVersions(DOCS, name);
+  const buf = await readVersion(DOCS, name, id);
+  const r = buf && decodeText(buf);
+  if (!r) throw new HttpError(404, 'その版は見つかりません。');
+  return { source: r.text };
 }
 
 // ---- 組版 ----
@@ -273,10 +296,14 @@ async function api(req, route, query) {
   if (key === 'POST compile') return preview(await readBody(req));
   if (key === 'POST print') return print(await readBody(req));
   if (key === 'POST quit') { setTimeout(shutdown, 100); return { ok: true }; }
-  const m = /^documents\/([^/]+)$/.exec(route);
+  const m = /^documents\/([^/]+)(\/history(?:\/([\w-]+))?)?$/.exec(route);
   if (m) {
     let name;
     try { name = decodeURIComponent(m[1]); } catch { throw new HttpError(400, '名前が正しくありません。'); }
+    if (m[2]) {
+      if (req.method === 'GET') return version(name, m[3]);
+      throw new HttpError(404, '見つかりません。');
+    }
     if (req.method === 'GET') return openDoc(name);
     if (req.method === 'PUT') return saveDoc(name, await readBody(req));
   }

@@ -12,11 +12,30 @@ button:disabled { opacity: .5; cursor: default; }
 .seg button { border-radius: 4px 0 0 4px; }
 .seg button + button { border-radius: 0 4px 4px 0; border-left: 0; }
 .seg button[aria-pressed="true"] { background: #dce9f6; font-weight: bold; }
-#docs { max-width: 260px; }
+[hidden] { display: none !important; }
+#docname { max-width: 240px; font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#side { flex: 0 0 230px; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: #f7f9fb; border-right: 1px solid #cfd6dd; }
+#search { width: 100%; }
+#docs, #versions { flex: 1; min-height: 0; margin: 0; padding: 0; overflow: auto; list-style: none; }
+#docs li { position: relative; border-radius: 4px; }
+#docs li.current { background: #dce9f6; }
+#docs button { position: absolute; right: 2px; bottom: 3px; border: 0; background: none; padding: 0 6px; font-size: 12px; color: #1b5e9b; }
+#docs .doc + button { right: 38px; }
+#docs button:hover { background: #e6edf4; }
+#docs .doc { position: static; width: 100%; padding: 3px 8px; text-align: left; white-space: normal; overflow-wrap: anywhere; font-size: 14px; color: inherit; }
+#docs .doc small { display: block; color: #51606e; line-height: 1.3; }
+#nodocs { margin: 0; color: #51606e; }
+#his { width: min(900px, 92vw); }
+#hisbody { display: flex; gap: 12px; height: 55vh; }
+#versions { flex: 0 0 190px; }
+#versions button { width: 100%; text-align: left; border: 0; }
+#versions button[aria-pressed="true"] { background: #dce9f6; font-weight: bold; }
+#hissrc { flex: 1; min-width: 0; overflow: auto; padding: 8px; border: 1px solid #cfd6dd; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 "BIZ UDGothic", "MS Gothic", Consolas, monospace; }
+#hissrc .gone { background: #fff0c2; }
 #status { flex: 1; min-width: 0; color: #51606e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #status.bad { color: #b3261e; }
-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; }
-#left { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #fff; border-right: 1px solid #cfd6dd; }
+main { flex: 1; min-height: 0; display: flex; }
+#left { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #fff; border-right: 1px solid #cfd6dd; }
 #notice { margin: 0; padding: 6px 12px; background: #fff7dc; border-bottom: 1px solid #e5d39a; }
 #editor { flex: 1; min-height: 0; }
 .cm-editor { height: 100%; font-size: 15px; }
@@ -27,8 +46,8 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; }
 #tools { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 8px; border-bottom: 1px solid #cfd6dd; }
 #tools button { padding: 2px 8px; font-size: 13px; }
 .mark { position: absolute; border: 2px solid #e07b00; background: #ffb84d33; border-radius: 3px; pointer-events: none; }
-#preview { position: relative; min-width: 0; overflow: auto; padding: 16px; }
-#preview canvas { display: block; margin: 0 auto 16px; background: #fff; box-shadow: 0 1px 4px #0003; }
+#preview { position: relative; flex: 1 1 0; min-width: 0; overflow: auto; padding: 16px; }
+#preview canvas { display: block; max-width: 100%; margin: 0 auto 16px; background: #fff; box-shadow: 0 1px 4px #0003; }
 #preview.stale canvas { opacity: .55; }
 dialog { border: 1px solid #b3bdc7; border-radius: 6px; padding: 20px 24px; min-width: 380px; }
 dialog h2 { margin: 0 0 12px; font-size: 18px; }

@@ -42,6 +42,10 @@ function status(text, bad = false) {
   $('status').title = text;
   $('status').className = bad ? 'bad' : '';
 }
+function notice(text) {
+  $('notice').textContent = text;
+  $('notice').hidden = !text;
+}
 const guard = (f) => async (...a) => { try { await f(...a); } catch (e) { status(e.message, true); } };
 
 // ---- エディタ ----
@@ -87,7 +91,7 @@ function addImages(files) {
       if (doc !== current) throw new Error(`教材を切り替えたので、画像は保存だけしました（documents/${file}）。`);
       const plan = planInsert(text(), view.state.selection.main.head, `\\includegraphics[width=.5\\linewidth]{${file}}`);
       view.dispatch({ changes: plan.changes, selection: { anchor: plan.cursor }, scrollIntoView: true, userEvent: 'input.paste' });
-      if (plan.moved) { $('notice').textContent = 'カーソルが本文の外にあったので、画像は本文の最後に入れました。'; $('notice').hidden = false; }
+      if (plan.moved) notice('カーソルが本文の外にあったので、画像は本文の最後に入れました。');
     }
     view.focus();
   }));
@@ -117,7 +121,9 @@ function save() {
     const source = text();
     dirty = false;
     try {
-      doc.rev = (await api('PUT', `documents/${encodeURIComponent(doc.name)}`, { source, rev: doc.rev })).rev;
+      const r = await api('PUT', `documents/${encodeURIComponent(doc.name)}`, { source, rev: doc.rev });
+      doc.rev = r.rev;
+      if (r.historyFailed) notice('保存はできましたが、前の版を履歴に残せませんでした。ディスクの空きを確かめてください。');
     } catch (e) {
       dirty = true;
       throw e;
@@ -242,10 +248,49 @@ $('locate').onclick = showInPdf;
 // ---- 教材 ----
 async function refreshList() {
   const docs = await api('GET', 'documents');
-  $('docs').replaceChildren(...docs.map((d) => new Option(d.name, d.name)));
-  if (current) $('docs').value = current.name;
+  $('docs').replaceChildren(...docs.map((d) => {
+    const li = document.createElement('li');
+    li.dataset.name = d.name;
+    const main = button('', () => open(d.name), `「${d.name}」を開く`);
+    main.className = 'doc';
+    const label = document.createElement('span');
+    label.textContent = d.name;
+    const date = document.createElement('small');
+    date.textContent = when(d.mtime);
+    main.append(label, date);
+    li.append(main, button('複製', () => newDoc(d.name), `「${d.name}」を複製する`), button('履歴', () => showHistory(d.name), `「${d.name}」の前の版を見る`));
+    return li;
+  }));
+  markCurrent();
+  filterList();
   return docs;
 }
+function button(label, onclick, title) {
+  return Object.assign(document.createElement('button'), { textContent: label, title, onclick: guard(onclick) });
+}
+const when = (t) => new Date(t).toLocaleString('ja-JP', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+function markCurrent() {
+  $('docname').textContent = current ? current.name : '';
+  $('docname').title = $('docname').textContent;
+  for (const li of $('docs').children) li.classList.toggle('current', !!current && li.dataset.name === current.name);
+}
+// 全角と半角、大文字と小文字を区別せず、空白で区切った語をすべて含むものを出す。
+function filterList() {
+  const plain = (s) => s.normalize('NFKC').toLowerCase();
+  const words = plain($('search').value).split(/\s+/).filter(Boolean);
+  let n = 0;
+  for (const li of $('docs').children) {
+    li.hidden = !words.every((w) => plain(li.dataset.name).includes(w));
+    if (!li.hidden) n++;
+  }
+  $('nodocs').hidden = n > 0;
+}
+$('search').oninput = filterList;
+function toggleList(on) {
+  $('side').hidden = !on;
+  $('list').setAttribute('aria-expanded', String(on));
+}
+$('list').onclick = () => { toggleList($('side').hidden); update(); };
 
 async function open(name) {
   await save();
@@ -253,15 +298,18 @@ async function open(name) {
   current = { name: d.name, rev: d.rev };
   view.setState(EditorState.create({ doc: d.source, extensions }));
   dirty = false;
-  $('notice').hidden = !d.converted;
-  if (d.converted) $('notice').textContent = `${d.converted.from} のファイルだったので UTF-8 に変換しました。元のファイルは「${d.converted.backup}」として documents フォルダに残してあります。`;
-  $('docs').value = name;
+  notice(!d.converted ? '' : `${d.converted.from} のファイルだったので UTF-8 に変換しました。元のファイルは「${d.converted.backup}」として documents フォルダに残してあります。`);
+  markCurrent();
   $('preview').replaceChildren();
   $('preview').scrollTo(0, 0);
   await update();
 }
 
-async function newDoc() {
+let copyFrom = null;
+async function newDoc(from = null) {
+  copyFrom = from;
+  $('dlgtitle').textContent = from ? `「${from}」を複製` : '新しい教材';
+  $('tpls').hidden = !!from;
   const tpls = await api('GET', 'templates');
   $('tpls').replaceChildren($('tpls').querySelector('legend'), ...tpls.map((t, i) => {
     const label = document.createElement('label');
@@ -271,10 +319,10 @@ async function newDoc() {
     label.append(r, ` ${t.title} `, note);
     return label;
   }));
-  $('name').value = '';
+  $('name').value = from ? `${from.slice(0, 74)}のコピー` : '';
   $('dlgerr').textContent = '';
   $('dlg').showModal();
-  $('name').focus();
+  $('name').select();
 }
 
 $('dlg').querySelector('form').addEventListener('submit', async (ev) => {
@@ -284,7 +332,7 @@ $('dlg').querySelector('form').addEventListener('submit', async (ev) => {
   try {
     const name = $('name').value.trim();
     await save();
-    await api('POST', 'documents', { name, template: document.querySelector('input[name=tpl]:checked').value });
+    await api('POST', 'documents', copyFrom ? { name, from: copyFrom } : { name, template: document.querySelector('input[name=tpl]:checked').value });
     $('dlg').close();
     await refreshList();
     await open(name);
@@ -295,10 +343,51 @@ $('dlg').querySelector('form').addEventListener('submit', async (ev) => {
   }
 });
 
-$('new').onclick = guard(newDoc);
-$('docs').onchange = guard(async () => {
-  try { await open($('docs').value); } catch (e) { if (current) $('docs').value = current.name; throw e; }
+$('new').onclick = guard(() => newDoc());
+
+// ---- 履歴。前の版を見て、編集画面に戻す（戻す前の内容も、保存のときに履歴に残る） ----
+let picked = null; // { name, source }
+async function showHistory(name) {
+  await save();
+  const url = `documents/${encodeURIComponent(name)}`;
+  const list = await api('GET', `${url}/history`);
+  const now = new Set(list.length ? (await api('GET', url)).source.split('\n') : []);
+  picked = null;
+  $('restore').disabled = true;
+  $('histitle').textContent = `「${name}」の履歴`;
+  $('hisnote').textContent = list.length ? '版を選ぶと中身が出ます。色のついた行は、いまの教材にない行です。' : 'まだ前の版はありません。書きかえて保存されると、ここに残ります。';
+  $('hissrc').replaceChildren();
+  $('versions').replaceChildren(...list.map((v) => {
+    const li = document.createElement('li');
+    const b = button(new Date(v.time).toLocaleString('ja-JP'), async () => {
+      const { source } = await api('GET', `${url}/history/${v.id}`);
+      picked = { name, source };
+      for (const o of $('versions').querySelectorAll('button')) o.setAttribute('aria-pressed', String(o === b));
+      $('hissrc').replaceChildren(...source.split('\n').map((line) => {
+        const div = document.createElement('div');
+        div.textContent = line || ' ';
+        if (!now.has(line)) div.className = 'gone';
+        return div;
+      }));
+      $('hissrc').querySelector('.gone')?.scrollIntoView({ block: 'center' });
+      $('restore').disabled = false;
+    }, 'この版の中身を見る');
+    li.append(b);
+    return li;
+  }));
+  $('his').showModal();
+}
+$('hisclose').onclick = () => $('his').close();
+$('restore').onclick = guard(async () => {
+  const { name, source } = picked;
+  $('his').close();
+  if (!current || current.name !== name) await open(name);
+  view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: source }, selection: { anchor: 0 }, scrollIntoView: true });
+  await update();
+  notice('前の版に戻しました。Ctrl+Z か履歴から、戻す前の内容にもできます。');
+  view.focus();
 });
+
 for (const v of ['mondai', 'kaitou']) {
   $(`v-${v}`).onclick = () => {
     variant = v;
@@ -325,6 +414,7 @@ $('quit').onclick = guard(async () => {
 });
 window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
 
+toggleList(window.innerWidth >= 1200);
 guard(async () => {
   const docs = await refreshList();
   if (docs.length) await open(docs[0].name); else await newDoc();

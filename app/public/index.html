@@ -10,8 +10,8 @@
 <body>
 <header>
   <strong>MondaiTeX</strong>
-  <select id="docs" aria-label="教材"></select>
-  <button id="new">新しく作る</button>
+  <button id="list" aria-controls="side">教材一覧</button>
+  <span id="docname"></span>
   <span class="seg" role="group" aria-label="表示する版">
     <button id="v-mondai" aria-pressed="true">問題版</button><button id="v-kaitou" aria-pressed="false">解答版</button>
   </span>
@@ -20,17 +20,29 @@
   <button id="quit">終了</button>
 </header>
 <main>
+  <nav id="side" aria-label="教材一覧" hidden>
+    <button id="new">新しく作る</button>
+    <input id="search" type="search" placeholder="名前で探す" aria-label="教材を名前で探す">
+    <ul id="docs"></ul>
+    <p id="nodocs" hidden>あてはまる教材がありません。</p>
+  </nav>
   <section id="left"><p id="notice" role="status" hidden></p><div id="tools"><button id="locate" title="カーソルのある行をPDFで示す（F8）。PDFをダブルクリックすると、その行へ移ります">PDFの位置へ</button></div><div id="editor"></div><ul id="errors" hidden></ul></section>
   <section id="preview" aria-label="プレビュー" tabindex="0"></section>
 </main>
 <dialog id="dlg">
   <form method="dialog">
-    <h2>新しい教材</h2>
+    <h2 id="dlgtitle">新しい教材</h2>
     <label>名前 <input id="name" required maxlength="80" autocomplete="off"></label>
     <fieldset id="tpls"><legend>テンプレート</legend></fieldset>
     <p id="dlgerr" role="alert"></p>
     <menu><button value="cancel" formnovalidate>やめる</button><button id="create" value="ok" class="primary">作る</button></menu>
   </form>
+</dialog>
+<dialog id="his" aria-labelledby="histitle">
+  <h2 id="histitle"></h2>
+  <p id="hisnote"></p>
+  <div id="hisbody"><ul id="versions"></ul><div id="hissrc" tabindex="0" aria-label="選んだ版の中身"></div></div>
+  <menu><button id="hisclose">閉じる</button><button id="restore" class="primary">この版に戻す</button></menu>
 </dialog>
 <script type="module" src="/app.js"></script>
 </body>

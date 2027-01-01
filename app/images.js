@@ -11,6 +11,7 @@ async function walk(dir, rel = '', depth = 0) {
   const out = [];
   for (const e of await fsp.readdir(path.join(dir, rel), { withFileTypes: true })) {
     const r = rel ? `${rel}/${e.name}` : e.name;
+    if (e.name.startsWith('.')) continue; // .history など
     if (e.isDirectory() && depth < 4) out.push(...await walk(dir, r, depth + 1));
     else if (e.isFile()) out.push(r);
   }
