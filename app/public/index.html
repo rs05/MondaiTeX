@@ -26,9 +26,10 @@
 <main>
   <nav id="side" aria-label="教材一覧" hidden>
     <button id="new">新しく作る</button>
-    <input id="search" type="search" placeholder="名前で探す" aria-label="教材を名前で探す">
+    <input id="search" type="search" placeholder="名前や本文で探す" aria-label="教材を名前や本文で探す">
     <ul id="docs"></ul>
     <p id="nodocs" hidden>あてはまる教材がありません。</p>
+    <button id="trash" title="消した教材を見る・元に戻す">ゴミ箱</button>
   </nav>
   <div id="work" data-mode="side">
   <section id="left"><div id="tools"><span id="buttons"></span><span id="ownbuttons"></span><button id="image" title="画像を選んで入れる（貼り付けやドラッグでも入ります）">画像</button><input id="imagefile" type="file" accept="image/png,image/jpeg,image/webp,.pdf" multiple hidden><button id="locate" title="カーソルのある行をPDFで示す（F8）。PDFをダブルクリックすると、その行へ移ります">PDFの位置へ</button></div><div id="editor"></div><ul id="errors" hidden></ul></section>
@@ -39,9 +40,9 @@
 <dialog id="dlg">
   <form method="dialog">
     <h2 id="dlgtitle">新しい教材</h2>
-    <label>名前 <input id="name" required maxlength="80" autocomplete="off"></label>
+    <label>名前 <input id="name" class="wide" required maxlength="80" autocomplete="off"></label>
     <fieldset id="tpls"><legend>テンプレート</legend></fieldset>
-    <p id="dlgerr" role="alert"></p>
+    <p id="dlgerr" class="err" role="alert"></p>
     <menu><button value="cancel" formnovalidate>やめる</button><button id="create" value="ok" class="primary">作る</button></menu>
   </form>
 </dialog>
@@ -50,6 +51,20 @@
   <p id="hisnote"></p>
   <div id="hisbody"><ul id="versions"></ul><div id="hissrc" tabindex="0" aria-label="選んだ版の中身"></div></div>
   <menu><button id="hisclose">閉じる</button><button id="restore" class="primary">この版に戻す</button></menu>
+</dialog>
+<dialog id="ren">
+  <form method="dialog">
+    <h2 id="rentitle"></h2>
+    <label>新しい名前 <input id="newname" class="wide" required maxlength="80" autocomplete="off"></label>
+    <p id="renerr" class="err" role="alert"></p>
+    <menu><button value="cancel" formnovalidate>やめる</button><button value="ok" class="primary">変える</button></menu>
+  </form>
+</dialog>
+<dialog id="tr" aria-labelledby="trtitle">
+  <h2 id="trtitle">ゴミ箱</h2>
+  <p id="trnote"></p>
+  <ul id="trlist" class="rows"></ul>
+  <menu><button id="trempty">空にする</button><button id="trclose" class="primary">閉じる</button></menu>
 </dialog>
 <script type="module" src="/app.js"></script>
 </body>

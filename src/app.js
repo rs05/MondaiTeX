@@ -11,12 +11,12 @@ import { autoMode, DEFAULT_SPLIT, splitAt } from './layout.mjs';
 import { complete, SNIPPETS } from './snippets.mjs';
 import { lineAt, placeOf, refineLine, textAt } from './sync.mjs';
 import { prepareImage } from './image.js';
+import { $, api, button, guard, notice, status } from './ui.js';
+import { library } from './library.js';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.mjs';
 const DELAY = 800;
-const $ = (id) => document.getElementById(id);
-const token = new URLSearchParams(location.search).get('token') || '';
 
 let current = null; // { name, rev }
 let variant = 'mondai';
@@ -24,32 +24,6 @@ let timer = 0;
 let dirty = false;
 let saving = Promise.resolve();
 let compileSeq = 0;
-
-async function api(method, route, body) {
-  let res;
-  try {
-    res = await fetch(`/api/${route}`, {
-      method, headers: { 'X-MondaiTeX-Token': token, 'Content-Type': body instanceof Blob ? 'application/octet-stream' : 'application/json' },
-      body: body instanceof Blob ? body : body && JSON.stringify(body),
-    });
-  } catch {
-    throw new Error('MondaiTeX につながりません。start.bat の黒い画面が開いているか確かめてください。');
-  }
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error);
-  return data;
-}
-
-function status(text, bad = false) {
-  $('status').textContent = text;
-  $('status').title = text;
-  $('status').className = bad ? 'bad' : '';
-}
-function notice(text) {
-  $('notice').textContent = text;
-  $('notice').hidden = !text;
-}
-const guard = (f) => async (...a) => { try { await f(...a); } catch (e) { status(e.message, true); } };
 
 // ---- エディタ ----
 const latex = StreamLanguage.define(latexMode);
@@ -128,6 +102,14 @@ function schedule() {
     if (view.composing) return schedule();
     update();
   }, DELAY);
+}
+
+// 保存と入れちがいにならないように、いまの内容を保存してから f を行う（名前の変更など）
+async function exclusive(f) {
+  await save();
+  const run = saving.catch(() => {}).then(f);
+  saving = run.catch(() => {});
+  return run;
 }
 
 // 保存は順番に行い、あとから来た保存が古い rev を使わないようにする。
@@ -365,10 +347,9 @@ $('preview').addEventListener('dblclick', (ev) => {
   const line = lineAt(shown.sync, page, x, y);
   if (!line) return status('この場所に対応する行が見つかりません。', true);
   const { doc } = view.state;
-  const l = doc.line(refineLine(doc.toString().split('\n'), line, textAt(shown.texts[page], x, y)));
+  const n = refineLine(doc.toString().split('\n'), line, textAt(shown.texts[page], x, y));
   if (shownMode() === 'pdf') applyMode(editMode); // 原稿が隠れていたら出す。覚えた並べ方は変えない
-  view.dispatch({ selection: { anchor: l.from }, effects: EditorView.scrollIntoView(l.from, { y: 'center' }) });
-  view.focus();
+  goLine(n);
 });
 
 function showInPdf() {
@@ -411,53 +392,37 @@ $('imagefile').onchange = () => {
 const showOwnButtons = () => { $('ownbuttons').hidden = !hasPackage(text(), MONDAITEX); };
 
 // ---- 教材 ----
-async function refreshList() {
-  const docs = await api('GET', 'documents');
-  $('docs').replaceChildren(...docs.map((d) => {
-    const li = document.createElement('li');
-    li.dataset.name = d.name;
-    const main = button('', () => open(d.name), `「${d.name}」を開く`);
-    main.className = 'doc';
-    const label = document.createElement('span');
-    label.textContent = d.name;
-    const date = document.createElement('small');
-    date.textContent = when(d.mtime);
-    main.append(label, date);
-    li.append(main, button('複製', () => newDoc(d.name), `「${d.name}」を複製する`), button('履歴', () => showHistory(d.name), `「${d.name}」の前の版を見る`));
-    return li;
-  }));
-  markCurrent();
-  filterList();
-  return docs;
-}
-function button(label, onclick, title) {
-  return Object.assign(document.createElement('button'), { textContent: label, title, onclick: guard(onclick) });
-}
-const when = (t) => new Date(t).toLocaleString('ja-JP', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-function markCurrent() {
-  $('docname').textContent = current ? current.name : '';
-  $('docname').title = $('docname').textContent;
-  for (const li of $('docs').children) li.classList.toggle('current', !!current && li.dataset.name === current.name);
-}
-// 全角と半角、大文字と小文字を区別せず、空白で区切った語をすべて含むものを出す。
-function filterList() {
-  const plain = (s) => s.normalize('NFKC').toLowerCase();
-  const words = plain($('search').value).split(/\s+/).filter(Boolean);
-  let n = 0;
-  for (const li of $('docs').children) {
-    li.hidden = !words.every((w) => plain(li.dataset.name).includes(w));
-    if (!li.hidden) n++;
-  }
-  $('nodocs').hidden = n > 0;
-}
-$('search').oninput = filterList;
+const { refresh: refreshList, mark: markCurrent } = library({
+  current: () => current, open, newDoc, showHistory, exclusive, closeDoc,
+});
 function toggleList(on) {
   $('side').hidden = !on;
   $('list').setAttribute('aria-expanded', String(on));
 }
 $('list').onclick = () => toggleList($('side').hidden);
 
-async function open(name) {
+// 消した教材を閉じる。次の教材を開くまで書きこめないようにする
+function closeDoc() {
+  clearTimeout(timer);
+  current = null;
+  dirty = false;
+  latest = null;
+  compileSeq++;
+  view.setState(EditorState.create({ extensions: [EditorState.readOnly.of(true)] }));
+  $('errors').hidden = true;
+  $('preview').replaceChildren();
+  markCurrent();
+}
+
+function goLine(n) {
+  const l = view.state.doc.line(Math.min(Math.max(n, 1), view.state.doc.lines));
+  view.dispatch({ selection: { anchor: l.from }, effects: EditorView.scrollIntoView(l.from, { y: 'center' }) });
+  view.focus();
+}
+
+// line があれば、その行へ移る
+async function open(name, line) {
+  if (line && current && current.name === name) return goLine(line);
   await save();
   const d = await api('GET', `documents/${encodeURIComponent(name)}`);
   current = { name: d.name, rev: d.rev };
@@ -471,6 +436,7 @@ async function open(name) {
   restoreLayout(d.layout);
   $('preview').replaceChildren();
   $('preview').scrollTo(0, 0);
+  if (line) goLine(line);
   await update();
 }
 

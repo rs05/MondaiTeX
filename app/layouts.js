@@ -24,13 +24,11 @@ async function readAll(file) {
 }
 const readLayout = async (file, name) => cleanLayout((await readAll(file)).get(name));
 
-// names（いまある教材）にないものは、ついでに消す。
 let writing = Promise.resolve();
-function writeLayout(file, name, value, names) {
+// edit(all) は、書きかえたあとの [名前, 値] の一覧を返す
+function change(file, edit) {
   const run = writing.catch(() => {}).then(async () => {
-    const all = await readAll(file);
-    all.set(name, cleanLayout(value));
-    const keep = [...all].filter(([n]) => n === name || names.includes(n));
+    const keep = edit(await readAll(file));
     await fsp.mkdir(path.dirname(file), { recursive: true });
     await fsp.writeFile(`${file}.saving`, JSON.stringify(Object.fromEntries(keep), null, 1));
     await fsp.rename(`${file}.saving`, file);
@@ -38,4 +36,11 @@ function writeLayout(file, name, value, names) {
   writing = run;
   return run;
 }
-module.exports = { cleanLayout, readLayout, writeLayout };
+// names（いまある教材）にないものは、ついでに消す。
+const writeLayout = (file, name, value, names) => change(file, (all) => {
+  all.set(name, cleanLayout(value));
+  return [...all].filter(([n]) => n === name || names.includes(n));
+});
+// 名前を変えた教材に、並べ方を引き継ぐ
+const renameLayout = (file, from, to) => change(file, (all) => [...all].filter(([n]) => n !== to || from === to).map(([n, v]) => [n === from ? to : n, v]));
+module.exports = { cleanLayout, readLayout, writeLayout, renameLayout };

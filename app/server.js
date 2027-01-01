@@ -12,7 +12,9 @@ const { parseLog, findWarnings } = require('./texlog.js');
 const { decodeText, LABELS } = require('./encoding.js');
 const { readSync } = require('./synctex.js');
 const { keepVersion, listVersions, readVersion } = require('./history.js');
-const { readLayout, writeLayout } = require('./layouts.js');
+const { readLayout, writeLayout, renameLayout } = require('./layouts.js');
+const { toTrash, listTrash, readInfo, fromTrash, eraseTrash, moveHistory } = require('./trash.js');
+const { search } = require('./search.js');
 const { sources, prepareImages, storeImage } = require('./images.js');
 
 const DOCS = path.join(ROOT, 'documents');
@@ -135,6 +137,51 @@ async function saveDoc(name, { source, rev }) {
   }
   await writeDoc(name, source);
   return { rev: next, historyFailed };
+}
+
+const IN_USE = ['EBUSY', 'EPERM', 'EACCES'];
+const inUse = (e) => (IN_USE.includes(e.code) ? new HttpError(409, 'ほかのソフトで開いているため、動かせません。閉じてから、もう一度試してください。') : e);
+const sameName = (a, b) => a.toLowerCase() === b.toLowerCase(); // Windows のファイル名は大文字と小文字を区別しない
+
+// 名前を変える。履歴と並べ方も引き継ぐ。
+async function renameDoc(name, to) {
+  const from = docPath(name);
+  const dest = docPath(to);
+  const names = (await listDocs()).map((d) => d.name);
+  if (!names.includes(name)) throw new HttpError(404, 'その教材は見つかりません。');
+  if (to === name) return { name };
+  if (names.some((n) => sameName(n, to) && n !== name)) throw new HttpError(409, '同じ名前の教材がすでにあります。別の名前にしてください。');
+  const { mtime, atime } = await fsp.stat(from);
+  await fsp.rename(from, dest).catch((e) => { throw inUse(e); });
+  await fsp.utimes(dest, atime, mtime);
+  if (sameName(name, to)) await fsp.rename(path.join(DOCS, '.history', name), path.join(DOCS, '.history', to)).catch(() => {});
+  else await moveHistory(path.join(DOCS, '.history', name), path.join(DOCS, '.history', to));
+  await renameLayout(LAYOUTS, name, to);
+  return { name: to };
+}
+
+async function trashDoc(name) {
+  const file = docPath(name);
+  if (!(await listDocs()).some((d) => d.name === name)) throw new HttpError(404, 'その教材は見つかりません。');
+  const layout = await readLayout(LAYOUTS, name);
+  return { id: await toTrash(DOCS, file, { kind: 'doc', name, layout }).catch((e) => { throw inUse(e); }) };
+}
+// 元の名前が使われていれば「名前 (2)」のようにして戻す。
+async function restoreTrash(id) {
+  const info = await readInfo(DOCS, id);
+  if (!info) throw new HttpError(404, 'ゴミ箱に見つかりません。');
+  for (let i = 1; i < 100; i++) {
+    const name = i === 1 ? info.name : `${info.name.slice(0, 74)} (${i})`;
+    try {
+      await fromTrash(DOCS, info, docPath(name));
+    } catch (e) {
+      if (e.code === 'EEXIST') continue;
+      throw inUse(e);
+    }
+    await writeLayout(LAYOUTS, name, info.layout, (await listDocs()).map((d) => d.name));
+    return { name };
+  }
+  throw new HttpError(409, '同じ名前の教材がたくさんあるので、戻せません。');
 }
 
 async function saveLayout(name, layout) {
@@ -307,16 +354,25 @@ async function api(req, route, query) {
   if (key === 'GET templates') return JSON.parse(await fsp.readFile(path.join(TEMPLATES, 'templates.json'), 'utf8'));
   if (key === 'GET documents') return listDocs();
   if (key === 'POST documents') return createDoc(await readBody(req));
+  if (key === 'GET search') return search(DOCS, (await listDocs()).map((d) => d.name), query.get('q') || '');
+  if (key === 'GET trash') return listTrash(DOCS);
   if (key === 'POST images') return addImage(req, query.get('name'));
   if (key === 'POST compile') return preview(await readBody(req));
   if (key === 'POST print') return print(await readBody(req));
   if (key === 'POST quit') { setTimeout(shutdown, 100); return { ok: true }; }
-  const m = /^documents\/([^/]+)(\/layout|\/history(?:\/([\w-]+))?)?$/.exec(route);
+  const t = /^trash\/([\w-]+)$/.exec(route);
+  if (t && req.method === 'POST') return restoreTrash(t[1]);
+  if (t && req.method === 'DELETE' && await eraseTrash(DOCS, t[1])) return { ok: true };
+  const m = /^documents\/([^/]+)(\/layout|\/name|\/history(?:\/([\w-]+))?)?$/.exec(route);
   if (m) {
     let name;
     try { name = decodeURIComponent(m[1]); } catch { throw new HttpError(400, '名前が正しくありません。'); }
     if (m[2] === '/layout') {
       if (req.method === 'PUT') return saveLayout(name, await readBody(req));
+      throw new HttpError(404, '見つかりません。');
+    }
+    if (m[2] === '/name') {
+      if (req.method === 'PUT') return renameDoc(name, (await readBody(req)).name);
       throw new HttpError(404, '見つかりません。');
     }
     if (m[2]) {
@@ -325,6 +381,7 @@ async function api(req, route, query) {
     }
     if (req.method === 'GET') return openDoc(name);
     if (req.method === 'PUT') return saveDoc(name, await readBody(req));
+    if (req.method === 'DELETE') return trashDoc(name);
   }
   throw new HttpError(404, '見つかりません。');
 }
