@@ -5,7 +5,8 @@ const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
 const { spawn, spawnSync } = require('node:child_process');
-const { ROOT, TEXLIVE, TEXBIN, texEnv } = require('./env.js');
+const { ROOT, TEXLIVE, TEXBIN, texEnv, texInputs } = require('./env.js');
+const { pickEngine, jobTex } = require('../engine.js');
 
 const SYS = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32');
 const CURL = path.join(SYS, 'curl.exe');
@@ -164,18 +165,22 @@ function missingPackages() {
 }
 
 // 同梱のテンプレートをすべて、問題版と解答版の両方で組んでみる。足りないパッケージもここで見つかる。
+// 最後に、古い書き方の見本（furui.tex）を pLaTeX で組む。
 async function smokeTest() {
   const dir = path.join(ROOT, 'work', 'smoke');
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   const tpl = path.join(ROOT, 'app', 'templates');
-  const env = texEnv({ TEXINPUTS: `.;${path.join(ROOT, 'app', 'tex').replace(/\\/g, '/')}//;` });
-  for (const { id } of JSON.parse(fs.readFileSync(path.join(tpl, 'templates.json'), 'utf8'))) {
-    fs.copyFileSync(path.join(tpl, `${id}.tex`), path.join(dir, `${id}.tex`));
-    for (const v of ['mondai', 'kaitou']) {
-      const job = `${id}-${v}`;
-      fs.writeFileSync(path.join(dir, `${job}.tex`), `\\def\\MondaiVariant{${v}}\\input{mondaitex-pre.tex}\\input{${id}.tex}\n`);
-      const a = await run(path.join(TEXBIN, 'uplatex.exe'), ['-no-shell-escape', '-interaction=nonstopmode', '-halt-on-error', '-kanji=utf8', `${job}.tex`], { log: 'smoke.log', env, cwd: dir });
+  const env = texEnv({ TEXINPUTS: texInputs() });
+  const list = JSON.parse(fs.readFileSync(path.join(tpl, 'templates.json'), 'utf8')).map(({ id }) => [id, tpl, ['mondai', 'kaitou']]);
+  for (const [id, from, variants] of [...list, ['furui', __dirname, ['mondai']]]) {
+    const text = fs.readFileSync(path.join(from, `${id}.tex`), 'utf8');
+    fs.writeFileSync(path.join(dir, `${id}.tex`), text);
+    const engine = pickEngine(text);
+    for (const variant of variants) {
+      const job = `${id}-${variant}`;
+      fs.writeFileSync(path.join(dir, `${job}.tex`), jobTex({ variant, engine, text, file: `${id}.tex` }));
+      const a = await run(path.join(TEXBIN, `${engine}.exe`), ['-no-shell-escape', '-interaction=nonstopmode', '-halt-on-error', '-kanji=utf8', `${job}.tex`], { log: 'smoke.log', env, cwd: dir });
       if (a !== 0) return false;
       const b = await run(path.join(TEXBIN, 'dvipdfmx.exe'), ['-q', `${job}.dvi`], { log: 'smoke.log', env, cwd: dir });
       if (b !== 0 || !exists(path.join(dir, `${job}.pdf`))) return false;
@@ -198,7 +203,8 @@ async function main() {
   }
 
   if (!baseReady() || missingPackages().length) {
-    say('TeXをダウンロードします。回線によって10〜30分ほどかかります。この画面は閉じないでください。');
+    if (baseReady() && missingPackages().length <= 30) say('足りないパッケージを追加します。ふつうは1〜2分で終わります。この画面は閉じないでください。');
+    else say('TeXをダウンロードします。回線によって10〜30分ほどかかります。この画面は閉じないでください。');
     say('（途中で止まっても、もう一度 install.bat を開けば続きから進みます）\n');
     const src = pickMirror();
     say(`配布サーバー: ${src.mirror}`);
@@ -219,7 +225,7 @@ async function main() {
     const opt = { log: 'repair.log', env: perlEnv(), cwd: TEXBIN };
     await run(path.join(TEXBIN, 'mktexlsr.exe'), [], opt);
     await run(path.join(TEXBIN, 'updmap-sys.exe'), [], opt);
-    await run(path.join(TEXBIN, 'fmtutil-sys.exe'), ['--byfmt', 'uplatex'], opt);
+    for (const f of ['uplatex', 'platex']) await run(path.join(TEXBIN, 'fmtutil-sys.exe'), ['--byfmt', f], opt);
     if (!(await smokeTest())) throw new Stop('試しの組版に失敗しました。logs\\smoke.log を添えて相談してください。');
   }
   fs.rmSync(WORK, { recursive: true, force: true });

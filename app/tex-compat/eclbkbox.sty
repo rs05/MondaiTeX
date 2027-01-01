@@ -1,0 +1,15 @@
+% eclbkbox（ページをまたぐ囲み枠）は TeX Live にないので、同じ書き方で使える代わりを framed で作ったもの。
+% documents フォルダに本物の eclbkbox.sty があれば、そちらが使われる。
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{eclbkbox}[2027/01/01 MondaiTeX replacement for breakbox]
+\RequirePackage{framed}
+\def\breakboxskip{2pt}
+\def\breakboxparindent{1.8em}
+\newif\ifbkcount
+\newenvironment{breakbox}{%
+  \par\vskip\breakboxskip\relax
+  \def\FrameCommand{\fbox}%
+  \MakeFramed{\advance\hsize-\width \FrameRestore}%
+  \parindent\breakboxparindent\relax
+}{\endMakeFramed}
+\endinput

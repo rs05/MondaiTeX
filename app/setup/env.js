@@ -16,4 +16,10 @@ function texEnv(extra = {}) {
   env[pathKey] = [TEXBIN, ...others].join(';');
   return { ...env, max_print_line: '10000', ...extra };
 }
-module.exports = { ROOT, TEXLIVE, TEXBIN, texEnv };
+// TeX がファイルを探す順。アプリの .sty、先生の documents、そのあとに TeX Live。
+// app/tex-compat は TeX Live にない古い .sty の代わりなので、先生が本物を持っていればそちらを使う。
+function texInputs(docs) {
+  const slash = (...p) => path.join(...p).replace(/\\/g, '/');
+  return ['.', `${slash(ROOT, 'app', 'tex')}//`, docs && slash(docs), `${slash(ROOT, 'app', 'tex-compat')}//`, ''].filter((p) => p !== undefined).join(';');
+}
+module.exports = { ROOT, TEXLIVE, TEXBIN, texEnv, texInputs };

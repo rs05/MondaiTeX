@@ -6,13 +6,14 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawn, execFile } = require('node:child_process');
-const { ROOT, TEXBIN, texEnv } = require('./setup/env.js');
+const { ROOT, TEXBIN, texEnv, texInputs } = require('./setup/env.js');
+const { pickEngine, jobTex } = require('./engine.js');
 const { parseLog } = require('./texlog.js');
 const { decodeText, LABELS } = require('./encoding.js');
 const { readSync } = require('./synctex.js');
 const { keepVersion, listVersions, readVersion } = require('./history.js');
 const { readLayout, writeLayout } = require('./layouts.js');
-const { prepareImages, storeImage } = require('./images.js');
+const { allSource, prepareImages, storeImage } = require('./images.js');
 
 const DOCS = path.join(ROOT, 'documents');
 const LAYOUTS = path.join(ROOT, 'config', 'layouts.json');
@@ -183,7 +184,7 @@ function tex(exe, args, cwd, deadline) {
   return new Promise((resolve, reject) => {
     const p = spawn(path.join(TEXBIN, exe), args, {
       cwd, windowsHide: true, stdio: 'ignore',
-      env: texEnv({ TEXINPUTS: `.;${path.join(__dirname, 'tex').replace(/\\/g, '/')}//;${DOCS.replace(/\\/g, '/')};` }),
+      env: texEnv({ TEXINPUTS: texInputs(DOCS) }),
     });
     child = p;
     let timedOut = false;
@@ -213,8 +214,10 @@ async function compile({ name, source, variant, full }) {
   await fsp.mkdir(dir, { recursive: true });
   const at = (f) => path.join(dir, f);
   await fsp.writeFile(at('source.tex'), source);
-  await fsp.writeFile(at('job.tex'), `\\def\\MondaiVariant{${variant}}\\input{mondaitex-pre.tex}\\input{source.tex}\n`);
-  await prepareImages({ source, docs: DOCS, dir, extract: extractSize });
+  const engine = pickEngine(source);
+  const text = await allSource(source, DOCS);
+  await fsp.writeFile(at('job.tex'), jobTex({ variant, engine, text }));
+  await prepareImages({ text, docs: DOCS, dir, extract: extractSize });
   for (const f of ['job.dvi', 'job.pdf', 'job.log', 'job.synctex.gz']) await fsp.rm(at(f), { force: true });
 
   const args = ['-no-shell-escape', '-synctex=1', '-interaction=nonstopmode', '-file-line-error', '-kanji=utf8', 'job.tex'];
@@ -222,7 +225,7 @@ async function compile({ name, source, variant, full }) {
   const aux = () => fsp.readFile(at('job.aux'), 'utf8').catch(() => '');
   for (let i = 0; i < 2 && !timedOut; i++) {
     const before = await aux();
-    ({ timedOut } = await tex('uplatex.exe', args, dir, deadline));
+    ({ timedOut } = await tex(`${engine}.exe`, args, dir, deadline));
     if (!full && before === await aux()) break;
   }
   const log = await fsp.readFile(at('job.log'), 'utf8').catch(() => '');

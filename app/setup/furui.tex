@@ -1,0 +1,15 @@
+% 導入の最後に組んでみる、古い書き方の見本（pLaTeX で組まれる）
+\documentclass[b4j,landscape,twocolumn]{jarticle}
+\usepackage{fancybox,wrapfig,multirow,eclbkbox,ascmac,amsmath}
+\usepackage{tcolorbox}
+\tcbuselibrary{most}
+\begin{document}
+\section{①二次関数 髙橋}
+\begin{wrapfigure}{r}{3cm}\fbox{図}\end{wrapfigure}
+{\gt 次の関数}の頂点を求めよ。$y=x^2-4x+3$
+\begin{tabular}{|c|c|}\hline\multirow{2}{*}{$x$}&1\\\cline{2-2}&2\\\hline\end{tabular}
+\ovalbox{答} \shadowbox{答}
+\begin{breakbox}公式\end{breakbox}
+\begin{itembox}[l]{公式}解の公式\end{itembox}
+\begin{tcolorbox}[enhanced,breakable,title=公式]解の公式\end{tcolorbox}
+\end{document}

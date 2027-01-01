@@ -53,7 +53,9 @@ PNG・JPEG・PDF が使えます。WebP などは自動で変換し、長い辺�
 ## 開発
 
 `npm install` と `npm run build` で `src/` を `app/public/` にまとめます。利用者のPCでは npm を使いません。
-テストは `npm test`。TeXに入れるパッケージは `app/setup/packages.txt`。
+テストは `npm test`。TeXに入れるパッケージは `app/setup/packages.txt` に書き、`install.bat` で入れます（試し組みは `app/templates/` と `app/setup/furui.tex`）。
+
+組版はふだん upLaTeX で、`jarticle` などアスキーのクラスの原稿だけ pLaTeX です（判定は `app/engine.js`）。先頭に `% !TEX program = platex` か `uplatex` と書けば、それに従います。
 
 ## ライセンス
 

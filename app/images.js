@@ -34,9 +34,9 @@ async function allSource(source, docs, seen = new Set()) {
 }
 
 // extract(画像の絶対パス) は .xbb の中身（読めなければ null）を返す関数。
-async function prepareImages({ source, docs, dir, extract }) {
-  if (!/\\(?:includegraphics|input|include|pgfimage|pgfdeclareimage)/.test(source)) return;
-  const text = await allSource(source, docs);
+// text は \input 先も含めた原稿。
+async function prepareImages({ text, docs, dir, extract }) {
+  if (!/\\(?:includegraphics|pgfimage|pgfdeclareimage)/.test(text)) return;
   for (const rel of await walk(docs)) {
     if (!IMAGE.test(rel) || !text.includes(path.posix.basename(rel).replace(IMAGE, ''))) continue;
     const file = path.join(docs, rel);
@@ -92,4 +92,4 @@ async function storeImage({ buf, name, docs, extract }) {
   }
   throw new Error('空いているファイル名がありません');
 }
-module.exports = { prepareImages, storeImage, sniffImage, imageBase };
+module.exports = { allSource, prepareImages, storeImage, sniffImage, imageBase };

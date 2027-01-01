@@ -1,4 +1,4 @@
-# tlmgr で入れるもの。テンプレートや app/tex が使うものだけを書く。
+# tlmgr で入れるもの。テンプレートや app/tex が使うものと、古い原稿でよく使われるものだけを書く。
 collection-basic
 collection-latex
 collection-langjapanese
@@ -11,3 +11,16 @@ pgfplots
 xcolor
 jpnedumathsymbols
 type1cm
+
+# 古い原稿でよく使われるもの。試し組みは app/setup/furui.tex
+fancybox
+wrapfig
+multirow
+tcolorbox
+# tcolorbox の breakable・skins・listings が使う
+pdfcol
+tikzfill
+listings
+listingsutf8
+# app/tex-compat/eclbkbox.sty が使う
+framed

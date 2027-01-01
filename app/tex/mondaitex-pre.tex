@@ -12,4 +12,20 @@
   \mtx@rule{.jpeg}{bmp}\mtx@rule{.JPEG}{bmp}%
   \mtx@rule{.pdf}{pdf}\mtx@rule{.PDF}{pdf}}
 \AddToHook{file/dvipdfmx.def/after}{\mtx@rules}
+% 用紙の大きさをPDFに伝える。伝えないと、B4 や B5 の原稿もA4の紙に出て、端が切れる。
+% jsarticle などは自分で伝えられるので任せる。トンボつきのときは紙が大きくなるので、手を出さない。
+\PassOptionsToClass{papersize}{jsarticle}
+\PassOptionsToClass{papersize}{jsbook}
+\PassOptionsToClass{papersize}{jsreport}
+\AddToHook{shipout/firstpage}{%
+  \@ifundefined{ifpapersize}{%
+    \iftombow\else\ifnum\mag=1000
+      \special{papersize=\the\paperwidth,\the\paperheight}%
+    \fi\fi}{}}
+% pLaTeX が組めない文字（①・㈱・髙 など）を、japanese-otf のフォントで出す。文字の一覧はアプリが渡す。
+\def\MondaiMoji#1{%
+  \@for\mtx@c:=#1\do{\expandafter\mtx@moji\expandafter{\mtx@c}}%
+  \AddToHook{begindocument/before}{%
+    \@ifpackageloaded{otf}{}{\RequirePackage[noreplace,nomacros]{otf}}}}
+\def\mtx@moji#1{\DeclareUnicodeCharacter{#1}{\ifmmode\mbox{\UTF{#1}}\else\UTF{#1}\fi}}
 \makeatother
