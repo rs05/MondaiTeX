@@ -1,0 +1,51 @@
+\documentclass[uplatex,dvipdfmx,11pt,nomag*,twocolumn]{jsarticle}
+\usepackage[dvipdfmx,papersize={364mm,257mm},margin=15mm,columnsep=14mm]{geometry}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{mondaitex}
+\setlength{\columnseprule}{0.4pt}
+\pagestyle{empty}
+
+\begin{document}
+\midashi{1学期 中間考査 数学I}
+\kimeiran\hfill\underline{\makebox[4zw]{}}／\haitengoukei 点
+
+\daimon 次の式を展開せよ。
+\begin{shoumon}
+  \item $(x+3)(x-5)$ \haiten{5}
+  \begin{kaitou}
+    $x^2-2x-15$
+  \end{kaitou}
+  \item $(2x-1)^2$ \haiten{5}
+  \begin{kaitou}
+    $4x^2-4x+1$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 2次関数 $y=x^2-4x+3$ について、次の問いに答えよ。
+\begin{shoumon}
+  \item 頂点の座標を求めよ。\haiten{10}
+  \kaitouran{3cm}
+  \begin{kaitou}
+    $y=(x-2)^2-1$ より、頂点は $(2,\,-1)$
+  \end{kaitou}
+  \item グラフをかけ。\haiten{10}
+  \kaitouran{6cm}
+  \begin{kaitou}
+
+    \begin{tikzpicture}
+      \begin{axis}[width=7cm, axis lines=middle, xlabel=$x$, ylabel=$y$,
+                   xmin=-1, xmax=5, ymin=-2, ymax=5, xtick={1,2,3}, ytick={-1,3}]
+        \addplot[domain=-0.4:4.4, samples=60, thick] {x^2-4*x+3};
+      \end{axis}
+    \end{tikzpicture}
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 2次方程式 $x^2-5x+6=0$ を解け。\haiten{10}
+\kaitouran{3cm}
+\begin{kaitou}
+  $(x-2)(x-3)=0$ より $x=2,\ 3$
+\end{kaitou}
+
+\end{document}

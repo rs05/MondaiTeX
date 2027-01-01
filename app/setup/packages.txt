@@ -1,0 +1,13 @@
+# tlmgr で入れるもの。テンプレートや app/tex が使うものだけを書く。
+collection-basic
+collection-latex
+collection-langjapanese
+amsmath
+amsfonts
+enumitem
+geometry
+pgf
+pgfplots
+xcolor
+jpnedumathsymbols
+type1cm

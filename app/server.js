@@ -1,0 +1,292 @@
+'use strict';
+// MondaiTeX のローカルサーバー。Node.js の標準機能だけで動く（npm install 不要）。
+const http = require('node:http');
+const fs = require('node:fs');
+const fsp = require('node:fs/promises');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { spawn } = require('node:child_process');
+const { ROOT, TEXBIN, texEnv } = require('./setup/env.js');
+const { parseLog } = require('./texlog.js');
+
+const DOCS = path.join(ROOT, 'documents');
+const WORK = path.join(ROOT, 'work', 'compile');
+const STATE = path.join(ROOT, 'work', 'server.json');
+const PUBLIC = path.join(__dirname, 'public');
+const TEMPLATES = path.join(__dirname, 'templates');
+const LIMIT_MS = Number(process.env.MONDAITEX_LIMIT_MS) || 30000;
+const VARIANTS = { mondai: '問題', kaitou: '解答' };
+const TOKEN = crypto.randomBytes(24).toString('hex');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css' };
+
+class HttpError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+
+// ---- 教材 ----
+function docPath(name, ext = '.tex') {
+  const ok = typeof name === 'string' && name.length > 0 && name.length <= 80
+    && !/[\\/:*?"<>|\u0000-\u001f]/.test(name) && !/^[. ]|[. ]$/.test(name)
+    && !/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(name);
+  if (!ok) throw new HttpError(400, 'その名前は使えません。\\ / : * ? " < > | を含まない、80文字までの名前にしてください。');
+  return path.join(DOCS, name + ext);
+}
+const revOf = (s) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 16);
+
+async function readDoc(name) {
+  try {
+    return await fsp.readFile(docPath(name), 'utf8');
+  } catch (e) {
+    if (e.code === 'ENOENT') throw new HttpError(404, 'その教材は見つかりません。');
+    throw e;
+  }
+}
+
+async function listDocs() {
+  const out = [];
+  for (const f of await fsp.readdir(DOCS)) {
+    if (!f.endsWith('.tex')) continue;
+    out.push({ name: f.slice(0, -4), mtime: (await fsp.stat(path.join(DOCS, f))).mtimeMs });
+  }
+  return out.sort((a, b) => b.mtime - a.mtime);
+}
+
+async function createDoc({ name, template }) {
+  const list = JSON.parse(await fsp.readFile(path.join(TEMPLATES, 'templates.json'), 'utf8'));
+  if (!list.some((t) => t.id === template)) throw new HttpError(400, 'テンプレートが見つかりません。');
+  const src = await fsp.readFile(path.join(TEMPLATES, template + '.tex'), 'utf8');
+  try {
+    await fsp.writeFile(docPath(name), src, { flag: 'wx' });
+  } catch (e) {
+    if (e.code === 'EEXIST') throw new HttpError(409, '同じ名前の教材がすでにあります。別の名前にしてください。');
+    throw e;
+  }
+  return { name };
+}
+
+async function saveDoc(name, { source, rev }) {
+  if (typeof source !== 'string') throw new HttpError(400, '内容がありません。');
+  const cur = revOf(await readDoc(name));
+  const next = revOf(source);
+  if (cur === next) return { rev: next };
+  if (rev !== cur) throw new HttpError(409, 'この教材は別の画面か別のソフトで変更されています。上書きを避けるため保存していません。');
+  const file = docPath(name);
+  const tmp = `${file}.saving`;
+  await fsp.writeFile(tmp, source);
+  await fsp.rename(tmp, file);
+  return { rev: next };
+}
+
+// ---- 組版 ----
+// 常に1件ずつ。プレビューの依頼は最新の1件だけを待たせ、古いものは捨てる。
+let busy = false;
+let waitingPreview = null;
+const waitingPrint = [];
+let child = null;
+
+function enqueue(kind, job) {
+  return new Promise((resolve, reject) => {
+    const item = { job, resolve, reject };
+    if (kind === 'preview') {
+      if (waitingPreview) waitingPreview.resolve({ superseded: true });
+      waitingPreview = item;
+    } else waitingPrint.push(item);
+    pump();
+  });
+}
+async function pump() {
+  if (busy) return;
+  const item = waitingPrint.shift() || waitingPreview;
+  if (!item) return;
+  if (item === waitingPreview) waitingPreview = null;
+  busy = true;
+  try { item.resolve(await item.job()); } catch (e) { item.reject(e); } finally { busy = false; pump(); }
+}
+
+function tex(exe, args, cwd, deadline) {
+  return new Promise((resolve, reject) => {
+    const p = spawn(path.join(TEXBIN, exe), args, {
+      cwd, windowsHide: true, stdio: 'ignore',
+      env: texEnv({ TEXINPUTS: `.;${path.join(__dirname, 'tex').replace(/\\/g, '/')}//;${DOCS.replace(/\\/g, '/')};` }),
+    });
+    child = p;
+    let timedOut = false;
+    const timer = setTimeout(() => { timedOut = true; killTree(p); }, Math.max(1, deadline - Date.now()));
+    p.on('error', (e) => { clearTimeout(timer); child = null; reject(e); });
+    p.on('close', (code) => { clearTimeout(timer); child = null; resolve({ code, timedOut }); });
+  });
+}
+function killTree(p) {
+  spawn(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'taskkill.exe'), ['/pid', String(p.pid), '/t', '/f'], { windowsHide: true, stdio: 'ignore' })
+    .on('error', () => p.kill());
+}
+
+// full でなければ1回だけ組み、配点の合計や相互参照（.aux）が変わったときだけもう1回組む。
+async function compile({ name, source, variant, full }) {
+  const started = Date.now();
+  const deadline = started + LIMIT_MS;
+  // 教材と版ごとに分けて、前回の .aux（配点の合計など）を次のプレビューで使う。
+  const dir = path.join(WORK, `${revOf(name)}-${variant}`);
+  await fsp.mkdir(dir, { recursive: true });
+  const at = (f) => path.join(dir, f);
+  await fsp.writeFile(at('source.tex'), source);
+  await fsp.writeFile(at('job.tex'), `\\def\\MondaiVariant{${variant}}\\input{source.tex}\n`);
+  for (const f of ['job.dvi', 'job.pdf', 'job.log']) await fsp.rm(at(f), { force: true });
+
+  const args = ['-no-shell-escape', '-interaction=nonstopmode', '-file-line-error', '-kanji=utf8', 'job.tex'];
+  let timedOut = false;
+  const aux = () => fsp.readFile(at('job.aux'), 'utf8').catch(() => '');
+  for (let i = 0; i < 2 && !timedOut; i++) {
+    const before = await aux();
+    ({ timedOut } = await tex('uplatex.exe', args, dir, deadline));
+    if (!full && before === await aux()) break;
+  }
+  const log = await fsp.readFile(at('job.log'), 'utf8').catch(() => '');
+  const errors = parseLog(log);
+  let pdf = null;
+  if (!timedOut && fs.existsSync(at('job.dvi'))) {
+    const r = await tex('dvipdfmx.exe', ['-q', '-o', 'job.pdf', 'job.dvi'], dir, deadline);
+    timedOut = r.timedOut;
+    if (r.code === 0) pdf = await fsp.readFile(at('job.pdf'));
+    else if (!timedOut) errors.push({ line: null, message: 'PDFへの変換に失敗しました。', detail: 'dvipdfmx' });
+  }
+  if (timedOut) {
+    errors.unshift({ line: null, message: `${LIMIT_MS / 1000}秒たっても終わらないので止めました。終わらない繰り返しがないか確かめてください。`, detail: '' });
+  }
+  if (!pdf && !errors.length) errors.push({ line: null, message: 'PDFを作れませんでした。', detail: log.slice(-400) });
+  // 壊れた .aux が次の組版まで失敗させないようにする。
+  if (errors.length) await fsp.rm(at('job.aux'), { force: true });
+  return { pdf, errors, ms: Date.now() - started };
+}
+
+async function preview(body) {
+  docPath(body.name);
+  if (!Object.hasOwn(VARIANTS, body.variant) || typeof body.source !== 'string') throw new HttpError(400, '依頼の形式が正しくありません。');
+  const r = await enqueue('preview', () => compile({ name: body.name, source: body.source, variant: body.variant, full: false }));
+  return r.superseded ? r : { ...r, pdf: r.pdf && r.pdf.toString('base64') };
+}
+
+async function print({ name }) {
+  const source = await readDoc(name);
+  return enqueue('print', async () => {
+    const files = [];
+    const built = [];
+    for (const [variant, label] of Object.entries(VARIANTS)) {
+      const r = await compile({ name, source, variant, full: true });
+      if (r.errors.length || !r.pdf) return { files, errors: r.errors };
+      built.push([docPath(`${name}_${label}`, '.pdf'), r.pdf]);
+    }
+    for (const [file, pdf] of built) {
+      try {
+        await fsp.writeFile(file, pdf);
+      } catch (e) {
+        if (['EBUSY', 'EPERM', 'EACCES'].includes(e.code)) throw new HttpError(409, `${path.basename(file)} に書き込めません。PDFを開いているソフトを閉じてから、もう一度押してください。`);
+        throw e;
+      }
+      files.push(path.basename(file));
+    }
+    return { files, errors: [] };
+  });
+}
+
+// ---- HTTP ----
+async function readBody(req) {
+  const parts = [];
+  let size = 0;
+  for await (const c of req) {
+    size += c.length;
+    if (size > 4 * 1024 * 1024) throw new HttpError(413, 'ファイルが大きすぎます。');
+    parts.push(c);
+  }
+  try { return JSON.parse(Buffer.concat(parts).toString('utf8')); } catch { throw new HttpError(400, '依頼の形式が正しくありません。'); }
+}
+
+async function api(req, route) {
+  const key = `${req.method} ${route}`;
+  if (key === 'GET ping') return { ok: true };
+  if (key === 'GET templates') return JSON.parse(await fsp.readFile(path.join(TEMPLATES, 'templates.json'), 'utf8'));
+  if (key === 'GET documents') return listDocs();
+  if (key === 'POST documents') return createDoc(await readBody(req));
+  if (key === 'POST compile') return preview(await readBody(req));
+  if (key === 'POST print') return print(await readBody(req));
+  if (key === 'POST quit') { setTimeout(shutdown, 100); return { ok: true }; }
+  const m = /^documents\/([^/]+)$/.exec(route);
+  if (m) {
+    let name;
+    try { name = decodeURIComponent(m[1]); } catch { throw new HttpError(400, '名前が正しくありません。'); }
+    if (req.method === 'GET') { const source = await readDoc(name); return { name, source, rev: revOf(source) }; }
+    if (req.method === 'PUT') return saveDoc(name, await readBody(req));
+  }
+  throw new HttpError(404, '見つかりません。');
+}
+
+function tokenOk(given) {
+  const a = Buffer.from(String(given || ''));
+  const b = Buffer.from(TOKEN);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+const server = http.createServer(async (req, res) => {
+  const send = (status, type, body) => {
+    res.writeHead(status, {
+      'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
+      'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; worker-src 'self' blob:; frame-ancestors 'none'",
+    });
+    res.end(body);
+  };
+  try {
+    // 別サイトからの名前のすり替え（DNS rebinding）を防ぐ。
+    if (req.headers.host !== `127.0.0.1:${server.address().port}`) throw new HttpError(403, 'forbidden');
+    const url = new URL(req.url, 'http://127.0.0.1');
+    if (url.pathname.startsWith('/api/')) {
+      if (!tokenOk(req.headers['x-mondaitex-token'])) throw new HttpError(403, 'この画面は古くなっています。start.bat を開き直してください。');
+      return send(200, 'application/json; charset=utf-8', JSON.stringify(await api(req, url.pathname.slice(5))));
+    }
+    const file = { '/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css', '/pdf.worker.mjs': 'pdf.worker.mjs' }[url.pathname]
+      || (/^\/cmaps\/[\w-]+\.bcmap$/.test(url.pathname) && url.pathname.slice(1));
+    if (!file) throw new HttpError(404, 'not found');
+    const data = await fsp.readFile(path.join(PUBLIC, file)).catch(() => { throw new HttpError(404, 'not found'); });
+    send(200, TYPES[path.extname(file)] || 'application/octet-stream', data);
+  } catch (e) {
+    if (!(e instanceof HttpError)) console.error(e);
+    send(e.status || 500, 'application/json; charset=utf-8', JSON.stringify({ error: e instanceof HttpError ? e.message : `サーバーで問題が起きました（${e.code || e.message}）。` }));
+  }
+});
+
+function shutdown() {
+  if (child) killTree(child);
+  try { if (JSON.parse(fs.readFileSync(STATE, 'utf8')).token === TOKEN) fs.rmSync(STATE); } catch {}
+  setTimeout(() => process.exit(0), 200);
+}
+
+function openBrowser(url) {
+  if (process.env.MONDAITEX_NO_BROWSER) return;
+  spawn(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'rundll32.exe'), ['url.dll,FileProtocolHandler', url], { detached: true, stdio: 'ignore' }).unref();
+}
+
+async function runningUrl() {
+  try {
+    const s = JSON.parse(await fsp.readFile(STATE, 'utf8'));
+    const r = await fetch(`http://127.0.0.1:${s.port}/api/ping`, { headers: { 'X-MondaiTeX-Token': s.token }, signal: AbortSignal.timeout(1500) });
+    return r.ok ? `http://127.0.0.1:${s.port}/?token=${s.token}` : null;
+  } catch { return null; }
+}
+
+async function main() {
+  await fsp.mkdir(DOCS, { recursive: true });
+  await fsp.mkdir(WORK, { recursive: true });
+  const already = await runningUrl();
+  if (already) {
+    console.log('MondaiTeX はすでに動いています。その画面を開きます。');
+    return openBrowser(already);
+  }
+  server.listen(0, '127.0.0.1', () => {
+    const { port } = server.address();
+    fs.writeFileSync(STATE, JSON.stringify({ port, token: TOKEN }));
+    const url = `http://127.0.0.1:${port}/?token=${TOKEN}`;
+    console.log(`MondaiTeX を起動しました。\n\n  ${url}\n\nブラウザが開かないときは、上のアドレスを貼り付けてください。\n終わるときは画面の「終了」を押すか、この黒い画面を閉じてください。`);
+    openBrowser(url);
+  });
+  process.on('SIGINT', shutdown);
+}
+main().catch((e) => { console.error(e); process.exitCode = 1; });

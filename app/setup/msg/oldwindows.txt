@@ -1,0 +1,1 @@
+このWindowsには curl.exe か tar.exe がありません。Windows 10（2018年春以降の版）か 11 が必要です。

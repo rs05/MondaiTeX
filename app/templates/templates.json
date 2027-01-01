@@ -1,0 +1,5 @@
+[
+  { "id": "teikikousa", "title": "定期考査", "note": "B4横・二段組、配点つき" },
+  { "id": "shoutest", "title": "小テスト", "note": "B5、10分程度" },
+  { "id": "shukudai", "title": "宿題プリント", "note": "A4、書き込み欄つき" }
+]

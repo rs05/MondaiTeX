@@ -1,0 +1,25 @@
+\documentclass[uplatex,dvipdfmx,11pt,nomag*]{jsarticle}
+\usepackage[dvipdfmx,papersize={210mm,297mm},margin=20mm]{geometry}
+\usepackage{mondaitex}
+\pagestyle{empty}
+
+\begin{document}
+\midashi{宿題プリント 三角比}
+\kimeiran
+
+\daimon $\sin\theta=\dfrac{3}{5}$（$0^\circ<\theta<90^\circ$）のとき、$\cos\theta$ と $\tan\theta$ の値を求めよ。
+\kaitouran{6cm}
+\begin{kaitou}
+  \begin{align*}
+    \cos^2\theta &= 1-\sin^2\theta = \frac{16}{25}
+  \end{align*}
+  $\cos\theta>0$ より $\cos\theta=\dfrac{4}{5}$、$\tan\theta=\dfrac{\sin\theta}{\cos\theta}=\dfrac{3}{4}$
+\end{kaitou}
+
+\daimon $\triangle\mathrm{ABC}$ で $b=3$、$c=4$、$A=60^\circ$ のとき、$a$ を求めよ。
+\kaitouran{6cm}
+\begin{kaitou}
+  余弦定理より $a^2=3^2+4^2-2\cdot3\cdot4\cos60^\circ=13$。$a>0$ より $a=\sqrt{13}$
+\end{kaitou}
+
+\end{document}

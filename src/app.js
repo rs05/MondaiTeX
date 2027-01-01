@@ -1,0 +1,240 @@
+import { basicSetup } from 'codemirror';
+import { EditorView, keymap } from '@codemirror/view';
+import { EditorState } from '@codemirror/state';
+import { indentWithTab } from '@codemirror/commands';
+import { StreamLanguage } from '@codemirror/language';
+import { lintGutter, setDiagnostics } from '@codemirror/lint';
+import { stex } from '@codemirror/legacy-modes/mode/stex';
+import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
+
+pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.mjs';
+const DELAY = 800;
+const $ = (id) => document.getElementById(id);
+const token = new URLSearchParams(location.search).get('token') || '';
+
+let current = null; // { name, rev }
+let variant = 'mondai';
+let timer = 0;
+let dirty = false;
+let saving = Promise.resolve();
+let compileSeq = 0;
+
+async function api(method, route, body) {
+  let res;
+  try {
+    res = await fetch(`/api/${route}`, {
+      method, headers: { 'X-MondaiTeX-Token': token, 'Content-Type': 'application/json' },
+      body: body && JSON.stringify(body),
+    });
+  } catch {
+    throw new Error('MondaiTeX につながりません。start.bat の黒い画面が開いているか確かめてください。');
+  }
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error);
+  return data;
+}
+
+function status(text, bad = false) {
+  $('status').textContent = text;
+  $('status').title = text;
+  $('status').className = bad ? 'bad' : '';
+}
+const guard = (f) => async (...a) => { try { await f(...a); } catch (e) { status(e.message, true); } };
+
+// ---- エディタ ----
+const extensions = [
+  basicSetup, keymap.of([indentWithTab]), StreamLanguage.define(stex), lintGutter(), EditorView.lineWrapping,
+  EditorView.updateListener.of((u) => {
+    if (!u.docChanged) return;
+    dirty = true;
+    schedule();
+  }),
+];
+const view = new EditorView({ parent: $('editor'), state: EditorState.create({ extensions: [EditorState.readOnly.of(true)] }) });
+const text = () => view.state.doc.toString();
+
+function schedule() {
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    // 日本語の変換中は組版しない。確定してから改めて待つ。
+    if (view.composing) return schedule();
+    update();
+  }, DELAY);
+}
+
+// 保存は順番に行い、あとから来た保存が古い rev を使わないようにする。
+function save() {
+  const doc = current;
+  saving = saving.catch(() => {}).then(async () => {
+    if (!dirty || !doc || doc !== current) return;
+    const source = text();
+    dirty = false;
+    try {
+      doc.rev = (await api('PUT', `documents/${encodeURIComponent(doc.name)}`, { source, rev: doc.rev })).rev;
+    } catch (e) {
+      dirty = true;
+      throw e;
+    }
+  });
+  return saving;
+}
+
+const update = guard(async () => {
+  if (!current) return;
+  clearTimeout(timer);
+  const seq = ++compileSeq;
+  const doc = current;
+  let saveError = null;
+  await save().catch((e) => { saveError = e; });
+  status('組版しています…');
+  const r = await api('POST', 'compile', { name: doc.name, source: text(), variant });
+  if (r.superseded || seq !== compileSeq || doc !== current) return;
+  showErrors(r.errors);
+  if (r.pdf) await showPdf(Uint8Array.from(atob(r.pdf), (c) => c.charCodeAt(0)), seq);
+  $('preview').classList.toggle('stale', !r.pdf);
+  if (seq !== compileSeq) return;
+  if (saveError) status(saveError.message, true);
+  else if (r.errors.length) status(`エラーが${r.errors.length}件あります`, true);
+  else status(`保存しました・${(r.ms / 1000).toFixed(1)}秒で更新`);
+});
+
+function showErrors(errors) {
+  const doc = view.state.doc;
+  const lineOf = (e) => doc.line(Math.min(Math.max(e.line, 1), doc.lines));
+  view.dispatch(setDiagnostics(view.state, errors.filter((e) => e.line).map((e) => {
+    const l = lineOf(e);
+    return { from: l.from, to: l.to, severity: 'error', message: e.message };
+  }).sort((a, b) => a.from - b.from)));
+  $('errors').hidden = !errors.length;
+  $('errors').replaceChildren(...errors.map((e) => {
+    const b = document.createElement('button');
+    b.textContent = (e.line ? `${e.line}行目: ` : '') + e.message;
+    b.title = e.detail || '';
+    b.onclick = () => {
+      if (!e.line) return;
+      view.dispatch({ selection: { anchor: lineOf(e).from }, scrollIntoView: true });
+      view.focus();
+    };
+    const li = document.createElement('li');
+    li.append(b);
+    return li;
+  }));
+}
+
+// ---- プレビュー。全ページを裏で描き終えてから差し替え、スクロール位置を保つ ----
+async function showPdf(data, seq) {
+  const box = $('preview');
+  const task = pdfjs.getDocument({ data, isEvalSupported: false, cMapUrl: '/cmaps/', cMapPacked: true });
+  const pdf = await task.promise;
+  try {
+    const ratio = window.devicePixelRatio || 1;
+    const canvases = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const width = Math.max(box.clientWidth - 32, 200);
+      const scale = width / page.getViewport({ scale: 1 }).width;
+      const viewport = page.getViewport({ scale: scale * ratio });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      canvas.style.width = `${width}px`;
+      await page.render({ canvas, viewport }).promise;
+      if (seq !== compileSeq) return;
+      canvases.push(canvas);
+    }
+    const { scrollTop, scrollLeft } = box;
+    box.replaceChildren(...canvases);
+    box.scrollTo(scrollLeft, scrollTop);
+  } finally {
+    await task.destroy();
+  }
+}
+
+// ---- 教材 ----
+async function refreshList() {
+  const docs = await api('GET', 'documents');
+  $('docs').replaceChildren(...docs.map((d) => new Option(d.name, d.name)));
+  if (current) $('docs').value = current.name;
+  return docs;
+}
+
+async function open(name) {
+  await save();
+  const d = await api('GET', `documents/${encodeURIComponent(name)}`);
+  current = { name: d.name, rev: d.rev };
+  view.setState(EditorState.create({ doc: d.source, extensions }));
+  dirty = false;
+  $('docs').value = name;
+  $('preview').replaceChildren();
+  $('preview').scrollTo(0, 0);
+  await update();
+}
+
+async function newDoc() {
+  const tpls = await api('GET', 'templates');
+  $('tpls').replaceChildren($('tpls').querySelector('legend'), ...tpls.map((t, i) => {
+    const label = document.createElement('label');
+    const r = Object.assign(document.createElement('input'), { type: 'radio', name: 'tpl', value: t.id, checked: i === 0 });
+    const note = document.createElement('small');
+    note.textContent = t.note;
+    label.append(r, ` ${t.title} `, note);
+    return label;
+  }));
+  $('name').value = '';
+  $('dlgerr').textContent = '';
+  $('dlg').showModal();
+  $('name').focus();
+}
+
+$('dlg').querySelector('form').addEventListener('submit', async (ev) => {
+  if (ev.submitter && ev.submitter.value === 'cancel') return;
+  ev.preventDefault();
+  $('create').disabled = true;
+  try {
+    const name = $('name').value.trim();
+    await save();
+    await api('POST', 'documents', { name, template: document.querySelector('input[name=tpl]:checked').value });
+    $('dlg').close();
+    await refreshList();
+    await open(name);
+  } catch (e) {
+    $('dlgerr').textContent = e.message;
+  } finally {
+    $('create').disabled = false;
+  }
+});
+
+$('new').onclick = guard(newDoc);
+$('docs').onchange = guard(async () => {
+  try { await open($('docs').value); } catch (e) { if (current) $('docs').value = current.name; throw e; }
+});
+for (const v of ['mondai', 'kaitou']) {
+  $(`v-${v}`).onclick = () => {
+    variant = v;
+    for (const o of ['mondai', 'kaitou']) $(`v-${o}`).setAttribute('aria-pressed', String(o === v));
+    update();
+  };
+}
+$('print').onclick = guard(async () => {
+  if (!current) return;
+  $('print').disabled = true;
+  try {
+    await save();
+    status('印刷用PDFを作っています…');
+    const r = await api('POST', 'print', { name: current.name });
+    if (r.errors.length) { showErrors(r.errors); status('エラーがあるため、印刷用PDFは作っていません', true); } else status(`documents フォルダに保存しました: ${r.files.join('、')}`);
+  } finally {
+    $('print').disabled = false;
+  }
+});
+$('quit').onclick = guard(async () => {
+  await save();
+  await api('POST', 'quit');
+  document.body.textContent = 'MondaiTeX を終了しました。このタブは閉じてかまいません。';
+});
+window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
+
+guard(async () => {
+  const docs = await refreshList();
+  if (docs.length) await open(docs[0].name); else await newDoc();
+})();

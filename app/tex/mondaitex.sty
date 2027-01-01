@@ -1,0 +1,71 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{mondaitex}[2027/01/01 v0.1 MondaiTeX worksheet macros]
+\RequirePackage{amsmath,amssymb}
+\RequirePackage{enumitem}
+\RequirePackage{multicol}
+\RequirePackage[dvipdfmx]{xcolor}
+
+% 問題版か解答版か。アプリが \MondaiVariant を mondai / kaitou に決めてから読み込む。
+\providecommand{\MondaiVariant}{mondai}
+\newif\ifkaitouban
+\def\mtx@kaitou{kaitou}
+\ifx\MondaiVariant\mtx@kaitou \kaitoubantrue \else \kaitoubanfalse \fi
+
+% \begin{kaitou} ... \end{kaitou}: 解答版でだけ印刷する。
+% 問題版でも中身は組むので、解答の書きまちがいは問題版の編集中にも見つかる。
+\newsavebox{\mtx@discard}
+\newcount\mtx@saveeq
+\newenvironment{kaitou}{%
+  \par
+  \ifkaitouban
+    \begingroup\color{red!80!black}\small
+    \noindent\textbf{【解答】}\ignorespaces
+  \else
+    \mtx@saveeq=\value{equation}%
+    \setbox\mtx@discard=\vbox\bgroup
+  \fi
+}{%
+  \par
+  \ifkaitouban
+    \endgroup
+  \else
+    \egroup
+    \global\c@equation=\mtx@saveeq
+  \fi
+  \ignorespacesafterend
+}
+
+% \kotae{...}: 文中の空欄。問題版では下線だけ、解答版では答えが入る。
+\newcommand{\kotae}[2][3zw]{%
+  \underline{\makebox[#1]{\ifkaitouban\textcolor{red!80!black}{#2}\fi}}}
+
+% \kaitouran{高さ}: 問題版にだけ、書き込み用の余白をあける。
+\newcommand{\kaitouran}[1]{\par\ifkaitouban\else\vspace{#1}\fi}
+
+% 配点。\haiten{5} で（5点）と印刷し、合計は \haitengoukei で出す。
+\newcount\mtx@points
+\mtx@points=0
+\def\mtx@total{0}
+\newcommand{\haiten}[1]{\global\advance\mtx@points by #1\relax（#1点）}
+\newcommand{\haitengoukei}{\mtx@total}
+\AtEndDocument{%
+  \immediate\write\@auxout{\string\gdef\string\mtx@total{\the\mtx@points}}}
+
+% 大問と小問
+\newcounter{daimon}
+\newcommand{\daimon}[1][]{%
+  \par\addvspace{1.2\baselineskip}%
+  \refstepcounter{daimon}%
+  \noindent\fbox{\textbf{\thedaimon}}\hspace{.7zw}#1\ignorespaces}
+\newlist{shoumon}{enumerate}{2}
+\setlist[shoumon,1]{label=(\arabic*),leftmargin=2.6zw,itemsep=.5\baselineskip,topsep=.3\baselineskip}
+\setlist[shoumon,2]{label=(\roman*),leftmargin=2.2zw}
+
+% 見出しと記名欄
+\newcommand{\kimeiran}{%
+  \underline{\makebox[3zw]{}}年\underline{\makebox[3zw]{}}組%
+  \underline{\makebox[3zw]{}}番\hspace{.7zw}氏名\underline{\makebox[11zw]{}}}
+\newcommand{\midashi}[1]{%
+  \noindent{\large\textbf{#1\ifkaitouban\ \textcolor{red!80!black}{（解答）}\fi}}\par
+  \vspace{.4\baselineskip}}
+\endinput

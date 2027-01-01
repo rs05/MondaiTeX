@@ -1,0 +1,36 @@
+* { box-sizing: border-box; }
+body { margin: 0; height: 100vh; display: flex; flex-direction: column; font: 14px/1.6 "Yu Gothic UI", "Meiryo", sans-serif; color: #1d2733; background: #eef1f4; }
+header { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #fff; border-bottom: 1px solid #cfd6dd; }
+button, select, input { font: inherit; color: inherit; padding: 4px 12px; border: 1px solid #b3bdc7; border-radius: 4px; background: #fff; }
+button { cursor: pointer; white-space: nowrap; }
+button:hover { background: #f0f4f8; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid #1f6feb; outline-offset: 1px; }
+.primary { background: #1b5e9b; border-color: #1b5e9b; color: #fff; }
+.primary:hover { background: #164d80; }
+.seg { display: flex; }
+.seg button { border-radius: 4px 0 0 4px; }
+.seg button + button { border-radius: 0 4px 4px 0; border-left: 0; }
+.seg button[aria-pressed="true"] { background: #dce9f6; font-weight: bold; }
+#docs { max-width: 260px; }
+#status { flex: 1; min-width: 0; color: #51606e; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#status.bad { color: #b3261e; }
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; }
+#left { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #fff; border-right: 1px solid #cfd6dd; }
+#editor { flex: 1; min-height: 0; }
+.cm-editor { height: 100%; font-size: 15px; }
+.cm-editor .cm-scroller { font-family: "BIZ UDGothic", "MS Gothic", Consolas, monospace; line-height: 1.6; }
+#errors { margin: 0; padding: 6px 0; max-height: 30%; overflow: auto; list-style: none; border-top: 1px solid #e0b4b0; background: #fdf3f2; }
+#errors button { width: 100%; text-align: left; white-space: normal; border: 0; background: none; color: #8c1d18; }
+#errors button:hover { background: #f8dfdd; }
+#preview { min-width: 0; overflow: auto; padding: 16px; }
+#preview canvas { display: block; margin: 0 auto 16px; background: #fff; box-shadow: 0 1px 4px #0003; }
+#preview.stale canvas { opacity: .55; }
+dialog { border: 1px solid #b3bdc7; border-radius: 6px; padding: 20px 24px; min-width: 380px; }
+dialog h2 { margin: 0 0 12px; font-size: 18px; }
+dialog fieldset { margin: 14px 0; border: 1px solid #cfd6dd; border-radius: 4px; }
+dialog fieldset label { display: block; }
+dialog small { color: #51606e; }
+#name { width: 100%; }
+#dlgerr { color: #b3261e; margin: 0; }
+menu { display: flex; justify-content: flex-end; gap: 8px; margin: 12px 0 0; padding: 0; }

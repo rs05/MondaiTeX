@@ -1,0 +1,8 @@
+/node_modules/
+/runtime/
+/texlive/
+/work/
+/logs/
+/documents/
+/config/
+/*.zip

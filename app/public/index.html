@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>MondaiTeX</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <strong>MondaiTeX</strong>
+  <select id="docs" aria-label="教材"></select>
+  <button id="new">新しく作る</button>
+  <span class="seg" role="group" aria-label="表示する版">
+    <button id="v-mondai" aria-pressed="true">問題版</button><button id="v-kaitou" aria-pressed="false">解答版</button>
+  </span>
+  <button id="print" class="primary">印刷用PDFを作る</button>
+  <span id="status" role="status"></span>
+  <button id="quit">終了</button>
+</header>
+<main>
+  <section id="left"><div id="editor"></div><ul id="errors" hidden></ul></section>
+  <section id="preview" aria-label="プレビュー" tabindex="0"></section>
+</main>
+<dialog id="dlg">
+  <form method="dialog">
+    <h2>新しい教材</h2>
+    <label>名前 <input id="name" required maxlength="80" autocomplete="off"></label>
+    <fieldset id="tpls"><legend>テンプレート</legend></fieldset>
+    <p id="dlgerr" role="alert"></p>
+    <menu><button value="cancel" formnovalidate>やめる</button><button id="create" value="ok" class="primary">作る</button></menu>
+  </form>
+</dialog>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

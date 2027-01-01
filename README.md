@@ -1,0 +1,27 @@
+# MondaiTeX
+
+中学・高校の数学の先生が、LaTeXで問題と解答のプリントを作るためのアプリ（試作版）。
+Windows 10/11（64ビット）用。管理者権限は不要で、PCの設定も変えません。
+
+## 使い方
+
+1. フォルダを `C:\MondaiTeX` など、半角英数字だけの場所に置く（OneDriveの中は不可）
+2. 初回だけ `install.bat` を開く（TeX Live と Node.js をこのフォルダの中に入れる。途中で止まったら、もう一度開けば続きから）
+3. `start.bat` を開くと、ブラウザに編集画面が出る
+
+作った教材と印刷用PDFは `documents\` に入ります。フォルダごと消すと教材も消えます。
+
+## 書き方（mondaitex.sty）
+
+| 命令 | 働き |
+| --- | --- |
+| `\begin{kaitou}…\end{kaitou}` | 解答版でだけ印刷 |
+| `\kotae[幅]{答え}` | 問題版は下線だけ、解答版は答え入り |
+| `\kaitouran{3cm}` | 問題版でだけ余白をあける |
+| `\daimon`、`\begin{shoumon}` | 大問・小問の番号 |
+| `\haiten{5}`、`\haitengoukei` | 配点と、その合計 |
+
+## 開発
+
+`npm install` と `npm run build` で `src/` を `app/public/` にまとめます。利用者のPCでは npm を使いません。
+テストは `npm test`。TeXに入れるパッケージは `app/setup/packages.txt`。
