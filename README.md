@@ -18,6 +18,7 @@ Windows 10/11（64ビット）用。管理者権限は不要で、PCの設定も
 | `\begin{kaitou}…\end{kaitou}` | 解答版でだけ印刷 |
 | `\kotae[幅]{答え}` | 問題版は下線だけ、解答版は答え入り |
 | `\kaitouran{3cm}` | 問題版でだけ余白をあける |
+| `\kaitouwaku[幅]{番号}{高さ}{答え}` | 番号つきの解答欄。解答版では答えが入る |
 | `\daimon`、`\begin{shoumon}` | 大問・小問の番号 |
 | `\haiten{5}`、`\haitengoukei` | 配点と、その合計 |
 

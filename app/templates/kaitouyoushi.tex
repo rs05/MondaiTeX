@@ -1,0 +1,38 @@
+% 定期考査の問題と組で使う解答用紙。大問・小問の番号と配点を、問題に合わせて直してください。
+\documentclass[uplatex,dvipdfmx,11pt,nomag*,twocolumn]{jsarticle}
+\usepackage[dvipdfmx,papersize={364mm,257mm},margin=15mm,columnsep=14mm]{geometry}
+\usepackage{tikz}
+\usepackage{mondaitex}
+\setlength{\columnseprule}{0.4pt}
+\setlength{\parindent}{0pt}
+\pagestyle{empty}
+
+\begin{document}
+\midashi{1学期 中間考査 数学I 解答用紙}
+\kimeiran\hfill\underline{\makebox[4zw]{}}／\haitengoukei 点
+
+\daimon \haiten{10}\par\medskip
+\kaitouwaku[.49\linewidth]{(1)}{18mm}{$x^2-2x-15$}\hfill
+\kaitouwaku[.49\linewidth]{(2)}{18mm}{$4x^2-4x+1$}
+
+\daimon \haiten{20}\par\medskip
+\kaitouwaku{(1)}{60mm}{$y=(x-2)^2-1$ より、頂点は $(2,\,-1)$}\par\medskip
+(2)\par
+\begin{center}
+  \begin{tikzpicture}[scale=.8]
+    \draw[gray!50,very thin] (-2,-2) grid (6,6);
+    \draw[->] (-2,0)--(6.4,0) node[right]{$x$};
+    \draw[->] (0,-2)--(0,6.4) node[above]{$y$};
+    \node[below left] at (0,0) {O};
+    \ifkaitouban % 解答版でだけグラフをかく
+      \draw[red!80!black,thick,domain=-.6:4.6,samples=60] plot (\x,{\x*\x-4*\x+3});
+      \fill[red!80!black] (2,-1) circle(2pt) node[below right]{$(2,\,-1)$};
+    \fi
+  \end{tikzpicture}
+\end{center}
+
+\newpage
+\daimon \haiten{10}\par\medskip
+\kaitouwaku{}{60mm}{$(x-2)(x-3)=0$ より $x=2,\ 3$}
+
+\end{document}

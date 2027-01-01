@@ -42,6 +42,25 @@
 % \kaitouran{高さ}: 問題版にだけ、書き込み用の余白をあける。
 \newcommand{\kaitouran}[1]{\par\ifkaitouban\else\vspace{#1}\fi}
 
+% \kaitouwaku[幅]{番号}{高さ}{答え}: 番号つきの解答欄。解答版では答えが入る。
+% 番号を空にすると、番号の欄がない枠になる。
+\newcommand{\kaitouwaku}[4][\linewidth]{%
+  \begingroup
+    \setlength{\fboxsep}{0pt}%
+    \dimen@=\dimexpr #1-1.4zw-2\fboxrule\relax
+    \if\relax\detokenize{#2}\relax\else \advance\dimen@-\dimexpr 3.2zw+\fboxrule\relax \fi
+    \fbox{%
+      \if\relax\detokenize{#2}\relax\else
+        \parbox[c][#3][c]{3.2zw}{\centering #2}%
+        \vrule width \fboxrule
+      \fi
+      \hspace{.7zw}%
+      \parbox[c][#3][c]{\dimen@}{%
+        \leavevmode\null % 空のままだと枠の幅がつぶれる
+        \ifkaitouban\color{red!80!black}#4\fi}%
+      \hspace{.7zw}}%
+  \endgroup}
+
 % 配点。\haiten{5} で（5点）と印刷し、合計は \haitengoukei で出す。
 \newcount\mtx@points
 \mtx@points=0

@@ -1,0 +1,50 @@
+\documentclass[uplatex,dvipdfmx,11pt,nomag*]{jsarticle}
+\usepackage[dvipdfmx,papersize={210mm,297mm},margin=20mm]{geometry}
+\usepackage{tikz}
+\usepackage{mondaitex}
+\setlength{\parindent}{0pt}
+\linespread{1.25}\selectfont
+\pagestyle{empty}
+
+\begin{document}
+\midashi{授業プリント 2次関数の最大・最小}
+\kimeiran
+
+\bigskip
+\textbf{まとめ}\par
+2次関数 $y=a(x-p)^2+q$ のグラフの頂点は点 \kotae[6zw]{$(p,\,q)$} で、
+\begin{itemize}
+  \item $a>0$ のとき、$x=p$ で最 \kotae[3zw]{小} 値 \kotae[4zw]{$q$} をとり、最大値は \kotae[4zw]{ない}。
+  \item $a<0$ のとき、$x=p$ で最 \kotae[3zw]{大} 値 \kotae[4zw]{$q$} をとり、最小値は \kotae[4zw]{ない}。
+\end{itemize}
+
+\daimon[\textbf{例題}\hspace{1zw}]関数 $y=x^2-4x+5\ (0\leqq x\leqq 3)$ の最大値と最小値を求めよ。\par\medskip
+\begin{minipage}[c]{.62\linewidth}
+  平方完成すると $y=$ \kotae[9zw]{$(x-2)^2+1$}\par
+  $x=0$ のとき $y=$ \kotae[4zw]{$5$}、\ $x=3$ のとき $y=$ \kotae[4zw]{$2$}\par
+  よって\par
+  $x=$ \kotae[4zw]{$0$} で最大値 \kotae[4zw]{$5$}\par
+  $x=$ \kotae[4zw]{$2$} で最小値 \kotae[4zw]{$1$}
+\end{minipage}\hfill
+\begin{minipage}[c]{.34\linewidth}
+  \centering
+  \begin{tikzpicture}[scale=.75]
+    \draw[->] (-.8,0)--(4.4,0) node[right]{$x$};
+    \draw[->] (0,-.6)--(0,6) node[above]{$y$};
+    \node[below left] at (0,0) {O};
+    \draw[dashed] (-.15,5.6225) plot[domain=-.15:0] (\x,{(\x-2)^2+1}) plot[domain=3:4.1] (\x,{(\x-2)^2+1});
+    \draw[thick,domain=0:3,samples=50] plot (\x,{(\x-2)^2+1});
+    \draw[densely dotted] (2,0) node[below]{$2$}--(2,1)--(0,1) node[left]{$1$};
+    \draw[densely dotted] (3,0) node[below]{$3$}--(3,2);
+    \fill (0,5) circle(2pt) node[left]{$5$} (3,2) circle(2pt) (2,1) circle(2pt);
+  \end{tikzpicture}
+\end{minipage}
+
+\daimon[\textbf{練習}\hspace{1zw}]関数 $y=-x^2+2x+3\ (-1\leqq x\leqq 2)$ の最大値と最小値を求めよ。
+\kaitouran{7cm}
+\begin{kaitou}
+  $y=-(x-1)^2+4$。\ $x=-1$ のとき $y=0$、$x=2$ のとき $y=3$。\par
+  よって、$x=1$ で最大値 $4$、$x=-1$ で最小値 $0$
+\end{kaitou}
+
+\end{document}

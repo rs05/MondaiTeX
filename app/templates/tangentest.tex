@@ -1,0 +1,44 @@
+\documentclass[uplatex,dvipdfmx,11pt,nomag*]{jsarticle}
+\usepackage[dvipdfmx,papersize={210mm,297mm},margin=18mm]{geometry}
+\usepackage{mondaitex}
+\pagestyle{empty}
+
+\begin{document}
+\midashi{単元テスト 場合の数と確率}
+\kimeiran\hfill\underline{\makebox[4zw]{}}／\haitengoukei 点
+
+\daimon 次の値を求めよ。
+\begin{shoumon}
+  \item ${}_5\mathrm{P}_2=$ \kotae[8zw]{$20$} \haiten{5}
+  \item ${}_8\mathrm{C}_3=$ \kotae[8zw]{$56$} \haiten{5}
+\end{shoumon}
+
+\daimon 大小2個のさいころを同時に投げるとき、次の確率を求めよ。
+\begin{shoumon}
+  \item 出る目の和が8になる確率 \haiten{10}
+  \kaitouran{3.6cm}
+  \begin{kaitou}
+    和が8になるのは $(2,6),(3,5),(4,4),(5,3),(6,2)$ の5通りだから $\dfrac{5}{36}$
+  \end{kaitou}
+  \item 少なくとも一方の目が6になる確率 \haiten{10}
+  \kaitouran{3.6cm}
+  \begin{kaitou}
+    どちらも6でない確率は $\dfrac{5^2}{6^2}=\dfrac{25}{36}$ だから $1-\dfrac{25}{36}=\dfrac{11}{36}$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 赤玉4個と白玉3個が入った袋から、同時に3個の玉を取り出すとき、次の確率を求めよ。
+\begin{shoumon}
+  \item 3個とも赤玉である確率 \haiten{10}
+  \kaitouran{3.6cm}
+  \begin{kaitou}
+    $\dfrac{{}_4\mathrm{C}_3}{{}_7\mathrm{C}_3}=\dfrac{4}{35}$
+  \end{kaitou}
+  \item 赤玉2個、白玉1個である確率 \haiten{10}
+  \kaitouran{3.6cm}
+  \begin{kaitou}
+    $\dfrac{{}_4\mathrm{C}_2\times{}_3\mathrm{C}_1}{{}_7\mathrm{C}_3}=\dfrac{6\times3}{35}=\dfrac{18}{35}$
+  \end{kaitou}
+\end{shoumon}
+
+\end{document}
