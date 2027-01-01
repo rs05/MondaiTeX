@@ -1,6 +1,6 @@
 {
   "name": "mondaitex",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "MIT",
   "description": "中高の数学プリント作成支援アプリ（開発用。利用者のPCでは npm を使いません）",
