@@ -5,8 +5,8 @@ import { EditorState } from '@codemirror/state';
 import { indentWithTab } from '@codemirror/commands';
 import { StreamLanguage } from '@codemirror/language';
 import { lintGutter, setDiagnostics } from '@codemirror/lint';
-import { stex } from '@codemirror/legacy-modes/mode/stex';
 import { hasPackage, planInsert, planSnippet } from './insert.mjs';
+import { latexMode } from './latex.mjs';
 import { complete, SNIPPETS } from './snippets.mjs';
 import { lineAt, placeOf, refineLine, textAt } from './sync.mjs';
 import { prepareImage } from './image.js';
@@ -51,7 +51,7 @@ function notice(text) {
 const guard = (f) => async (...a) => { try { await f(...a); } catch (e) { status(e.message, true); } };
 
 // ---- エディタ ----
-const latex = StreamLanguage.define(stex);
+const latex = StreamLanguage.define(latexMode);
 // 部品を入れる。足りない \usepackage があれば先に足す。
 function insertItem(v, item, range, opts, completion) {
   const plan = planSnippet(v.state.doc.toString(), range, item, opts);
