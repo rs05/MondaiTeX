@@ -80,6 +80,7 @@ test('足りないファイルがある zip は使わない', (t) => {
   const { root, from } = setup(t);
   fs.rmSync(path.join(from, 'app', 'server.js'));
   assert.equal(S.findApp(S.places(root).fresh), null);
+  assert.equal(S.findApp(S.places(root).old), null); // まだ一度も更新していないときは、控えのフォルダがない
 });
 test('このリポジトリが、更新の zip として必要なものをそろえている', () => {
   assert.equal(S.findApp(REPO), REPO);

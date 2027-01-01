@@ -36,8 +36,9 @@ async function move(from, to) {
   }
 }
 
-// 展開したフォルダの中から、MondaiTeX の入っているところを探す（zip は1段深いことがある）。なければ null。
+// 展開したフォルダの中から、MondaiTeX の入っているところを探す（zip は1段深いことがある）。なければ、フォルダそのものがないときも null。
 function findApp(dir) {
+  if (!fs.existsSync(dir)) return null;
   const inside = fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => path.join(dir, e.name));
   return [dir, ...inside].find((d) => NEEDED.every((f) => fs.existsSync(path.join(d, f))) && /^\d+\.\d+\.\d+$/.test(versionOf(d))) || null;
 }
