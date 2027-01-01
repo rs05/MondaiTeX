@@ -15,10 +15,13 @@ const { keepVersion, listVersions, readVersion } = require('./history.js');
 const { readLayout, writeLayout, renameLayout } = require('./layouts.js');
 const { toTrash, listTrash, readInfo, fromTrash, eraseTrash, moveHistory } = require('./trash.js');
 const { search } = require('./search.js');
+const { readSettings, writeSettings } = require('./settings.js');
+const { shortcutState, makeShortcut } = require('./shortcut.js');
 const { sources, prepareImages, storeImage } = require('./images.js');
 
 const DOCS = path.join(ROOT, 'documents');
 const LAYOUTS = path.join(ROOT, 'config', 'layouts.json');
+const SETTINGS = path.join(ROOT, 'config', 'settings.json');
 const WORK = path.join(ROOT, 'work', 'compile');
 const STATE = path.join(ROOT, 'work', 'server.json');
 const PUBLIC = path.join(__dirname, 'public');
@@ -26,7 +29,7 @@ const TEMPLATES = path.join(__dirname, 'templates');
 const LIMIT_MS = Number(process.env.MONDAITEX_LIMIT_MS) || 30000;
 const VARIANTS = { mondai: '問題', kaitou: '解答' };
 const TOKEN = crypto.randomBytes(24).toString('hex');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.ico': 'image/x-icon' };
 
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -348,6 +351,11 @@ async function addImage(req, name) {
   return { file };
 }
 
+async function addShortcut() {
+  if (!await makeShortcut(ROOT).catch(() => false)) throw new HttpError(409, 'ショートカットを作れませんでした。start.bat を右クリックして「送る」から「デスクトップ（ショートカットを作成）」を選ぶと、同じものを作れます。');
+  return shortcutState();
+}
+
 async function api(req, route, query) {
   const key = `${req.method} ${route}`;
   if (key === 'GET ping') return { ok: true };
@@ -356,6 +364,10 @@ async function api(req, route, query) {
   if (key === 'POST documents') return createDoc(await readBody(req));
   if (key === 'GET search') return search(DOCS, (await listDocs()).map((d) => d.name), query.get('q') || '');
   if (key === 'GET trash') return listTrash(DOCS);
+  if (key === 'GET settings') return readSettings(SETTINGS);
+  if (key === 'PUT settings') return writeSettings(SETTINGS, await readBody(req));
+  if (key === 'GET shortcut') return shortcutState();
+  if (key === 'POST shortcut') return addShortcut();
   if (key === 'POST images') return addImage(req, query.get('name'));
   if (key === 'POST compile') return preview(await readBody(req));
   if (key === 'POST print') return print(await readBody(req));
@@ -408,7 +420,7 @@ const server = http.createServer(async (req, res) => {
       if (!tokenOk(req.headers['x-mondaitex-token'])) throw new HttpError(403, 'この画面は古くなっています。start.bat を開き直してください。');
       return send(200, 'application/json; charset=utf-8', JSON.stringify(await api(req, url.pathname.slice(5), url.searchParams)));
     }
-    const file = { '/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css', '/pdf.worker.mjs': 'pdf.worker.mjs' }[url.pathname]
+    const file = { '/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css', '/pdf.worker.mjs': 'pdf.worker.mjs', '/icon.ico': 'icon.ico' }[url.pathname]
       || (/^\/cmaps\/[\w-]+\.bcmap$/.test(url.pathname) && url.pathname.slice(1));
     if (!file) throw new HttpError(404, 'not found');
     const data = await fsp.readFile(path.join(PUBLIC, file)).catch(() => { throw new HttpError(404, 'not found'); });

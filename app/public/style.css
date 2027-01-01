@@ -48,7 +48,7 @@ main { flex: 1; min-height: 0; display: flex; }
 #split:hover, #split:focus-visible { background-color: #b9cbe0; }
 #notice { margin: 0; padding: 6px 12px; background: #fff7dc; border-bottom: 1px solid #e5d39a; }
 #editor { flex: 1; min-height: 0; }
-.cm-editor { height: 100%; font-size: 15px; }
+.cm-editor { height: 100%; font-size: var(--edit-size, 15px); }
 .cm-editor .cm-scroller { font-family: "BIZ UDGothic", "MS Gothic", Consolas, monospace; line-height: 1.6; }
 #errors { margin: 0; padding: 0; max-height: 36%; overflow: auto; list-style: none; border-top: 1px solid #cfd6dd; }
 #errors li { padding: 2px 0 4px; background: #fdf3f2; border-bottom: 1px solid #f0d3d0; }
@@ -65,7 +65,7 @@ main { flex: 1; min-height: 0; display: flex; }
 #tools { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 8px; border-bottom: 1px solid #cfd6dd; }
 #tools button { padding: 2px 8px; font-size: 13px; }
 #tools span { display: contents; }
-#locate { margin-left: auto; }
+#tools .seg { margin-left: auto; }
 .mark { position: absolute; border: 2px solid #e07b00; background: #ffb84d33; border-radius: 3px; pointer-events: none; }
 #preview { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; overflow: auto; scrollbar-gutter: stable; overflow-anchor: none; padding: 16px; }
 #preview canvas { display: block; max-width: 100%; margin: 0 auto 16px; background: #fff; box-shadow: 0 1px 4px #0003; }
@@ -85,5 +85,9 @@ dialog small { color: #51606e; }
 .rows li { display: flex; align-items: center; gap: 8px; padding: 6px 2px; border-bottom: 1px solid #e3e8ed; }
 .rows small { display: block; }
 .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#set { width: min(620px, 92vw); }
+#set dt { font-weight: bold; }
+#set dd { margin: 4px 0 16px; }
+#set dd p { margin: 4px 0; }
 #tr { width: min(620px, 92vw); }
 menu { display: flex; justify-content: flex-end; gap: 8px; margin: 12px 0 0; padding: 0; }

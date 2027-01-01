@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>MondaiTeX</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="/icon.ico">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -20,6 +20,7 @@
   </span>
   <button id="print" class="primary">印刷用PDFを作る</button>
   <span id="status" role="status"></span>
+  <button id="settings">設定</button>
   <button id="quit">終了</button>
 </header>
 <p id="notice" role="status" hidden></p>
@@ -32,7 +33,7 @@
     <button id="trash" title="消した教材を見る・元に戻す">ゴミ箱</button>
   </nav>
   <div id="work" data-mode="side">
-  <section id="left"><div id="tools"><span id="buttons"></span><span id="ownbuttons"></span><button id="image" title="画像を選んで入れる（貼り付けやドラッグでも入ります）">画像</button><input id="imagefile" type="file" accept="image/png,image/jpeg,image/webp,.pdf" multiple hidden><button id="locate" title="カーソルのある行をPDFで示す（F8）。PDFをダブルクリックすると、その行へ移ります">PDFの位置へ</button></div><div id="editor"></div><ul id="errors" hidden></ul></section>
+  <section id="left"><div id="tools"><span id="buttons"></span><span id="ownbuttons"></span><button id="image" title="画像を選んで入れる（貼り付けやドラッグでも入ります）">画像</button><input id="imagefile" type="file" accept="image/png,image/jpeg,image/webp,.pdf" multiple hidden><div class="seg" role="group" aria-label="原稿の文字の大きさ"><button id="smaller" title="原稿の文字を小さくする">文字−</button><button id="larger" title="原稿の文字を大きくする">文字＋</button></div><button id="locate" title="カーソルのある行をPDFで示す（F8）。PDFをダブルクリックすると、その行へ移ります">PDFの位置へ</button></div><div id="editor"></div><ul id="errors" hidden></ul></section>
   <div id="split" role="separator" tabindex="0" aria-label="編集とPDFの境目" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" title="ドラッグで割合を変える。ダブルクリックで元の割合に戻す"></div>
   <section id="preview" aria-label="プレビュー" tabindex="0"></section>
   </div>
@@ -65,6 +66,14 @@
   <p id="trnote"></p>
   <ul id="trlist" class="rows"></ul>
   <menu><button id="trempty">空にする</button><button id="trclose" class="primary">閉じる</button></menu>
+</dialog>
+<dialog id="set" aria-labelledby="settitle">
+  <h2 id="settitle">設定</h2>
+  <dl>
+    <dt>デスクトップのショートカット</dt>
+    <dd><button id="shortcut">作る</button> <span id="shortcutnote"></span></dd>
+  </dl>
+  <menu><button id="setclose" class="primary">閉じる</button></menu>
 </dialog>
 <script type="module" src="/app.js"></script>
 </body>

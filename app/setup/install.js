@@ -6,8 +6,9 @@ const os = require('node:os');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
 const { ROOT, TEXLIVE, TEXBIN, texEnv, texInputs } = require('./env.js');
-const { SYS, TAR, LOGS, Stop, say, proxyEnv, curl, run } = require('./common.js');
+const { SYS, TAR, LOGS, Stop, say, ask, yes, proxyEnv, curl, run } = require('./common.js');
 const { pickEngine, jobTex } = require('../engine.js');
+const { shortcutState, makeShortcut } = require('../shortcut.js');
 
 const WORK = path.join(ROOT, 'work', 'install');
 const MIRRORS = [
@@ -153,6 +154,15 @@ async function smokeTest() {
 
 const updating = process.argv.includes('--update'); // update.js から呼ばれたとき
 
+// 作るかどうかは先生が選ぶ。あとから画面の「設定」でも作れる。
+async function offerShortcut() {
+  if (process.env.MONDAITEX_NO_PAUSE) return;
+  const { possible, exists: made } = shortcutState();
+  if (!possible || made) return;
+  if (!yes(await ask('\nデスクトップにショートカットを作りますか？\n作るときは 1 と入力して Enter、作らないときは Enter だけを押してください: '))) return;
+  say(await makeShortcut(ROOT).catch(() => false) ? 'デスクトップに「MondaiTeX」を作りました。' : 'ショートカットを作れませんでした。あとから画面の「設定」でも作れます。');
+}
+
 async function main() {
   fs.mkdirSync(LOGS, { recursive: true });
   for (const d of ['documents', 'config']) fs.mkdirSync(path.join(ROOT, d), { recursive: true });
@@ -194,6 +204,7 @@ async function main() {
   }
   fs.rmSync(WORK, { recursive: true, force: true });
   if (!updating) say(`\n完了しました（${Math.round((Date.now() - t0) / 1000)}秒）。次からは start.bat を開いてください。\n`);
+  if (!updating) await offerShortcut();
 }
 
 main().catch((e) => {

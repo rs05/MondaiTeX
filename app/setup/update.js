@@ -6,24 +6,15 @@ const fsp = require('node:fs/promises');
 const net = require('node:net');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const readline = require('node:readline/promises');
 const { spawn, spawnSync } = require('node:child_process');
 const { ROOT } = require('./env.js');
-const { TAR, LOGS, Stop, say, curl } = require('./common.js');
+const { TAR, LOGS, Stop, say, ask, yes, curl } = require('./common.js');
 const S = require('./swap.js');
 
 const REPO = process.env.MONDAITEX_UPDATE_URL || 'https://github.com/rs05/MondaiTeX';
 const { dir: DIR, fresh: FRESH, old: OLD } = S.places(ROOT);
 const AUTO = Boolean(process.env.MONDAITEX_NO_PAUSE); // 自動実行では質問しない
 const OFFLINE = '  ・ネットが使えないときは、https://github.com/rs05/MondaiTeX/releases から\n    「Source code (zip)」を別のPCでダウンロードし、このフォルダに置いて、もう一度 update.bat を開く';
-
-async function ask(question) {
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  const closed = new Promise((resolve) => rl.once('close', () => resolve(null)));
-  const answer = await Promise.race([rl.question(question), closed]);
-  rl.close();
-  return answer;
-}
 
 // 同じフォルダの更新を2つ同時に動かさない。名前つきパイプなので、止まれば自動で外れる。
 function onlyOne() {
@@ -132,7 +123,7 @@ async function offerBack(current) {
   const version = S.findApp(OLD) === OLD ? S.versionOf(OLD) : null;
   if (!version || version === current || AUTO) return;
   say(`\nひとつ前に使っていた版（${version}）に切り替えることもできます。`);
-  if (((await ask('切り替えるときは 1 と入力して Enter、そのまま終わるときは Enter だけを押してください: ')) || '').normalize('NFKC').trim() !== '1') return;
+  if (!yes(await ask('切り替えるときは 1 と入力して Enter、そのまま終わるときは Enter だけを押してください: '))) return;
   aboutDocuments();
   fs.rmSync(FRESH, { recursive: true, force: true });
   await S.move(OLD, FRESH);

@@ -13,6 +13,7 @@ import { lineAt, placeOf, refineLine, textAt } from './sync.mjs';
 import { prepareImage } from './image.js';
 import { $, api, button, guard, notice, status } from './ui.js';
 import { library } from './library.js';
+import { settings } from './settings.js';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.mjs';
@@ -549,8 +550,11 @@ $('quit').onclick = guard(async () => {
 });
 window.addEventListener('beforeunload', (e) => { if (dirty) e.preventDefault(); });
 
+const set = settings({ resized: () => view.requestMeasure() });
+
 toggleList(window.innerWidth >= 1200);
 guard(async () => {
+  await set.load();
   const docs = await refreshList();
   if (docs.length) await open(docs[0].name); else await newDoc();
 })();
