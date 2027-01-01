@@ -11,7 +11,7 @@ const CM = 0.012; // これより小さいずれ（cm）は見えない
 export function label(s) {
   const t = String(s).trim();
   if (!t || /[$\\]/.test(t)) return t;
-  const plain = t.normalize('NFKC');
+  const plain = t.replace(/[^\u2460-\u24ff\u3251-\u32bf]+/g, (x) => x.normalize('NFKC')); // ①②は、そのまま残す
   if (/[^\x20-\x7e°′π√θαβγ²³]/.test(t.replace(/[０-９Ａ-Ｚａ-ｚ．＋－−×÷]/g, 'a'))) return plain.replace(/([%#&_])/g, '\\$1');
   const m = /^(.*?)\s*(°|cm|mm|km|m)?$/.exec(plain);
   const unit = m[2] === '°' ? '^{\\circ}' : m[2] ? `\\,\\mathrm{${m[2]}}` : '';
@@ -313,6 +313,18 @@ function graph(s) {
   const notes = []; // 文字を置くのは、線を全部引いてから
   const inCm = ([x, y]) => [x * ux, y * uy];
   const pathOf = (path) => path.map((p, i) => (i === 0 ? P(p) : p.length === 1 ? `-- ${P(p[0])}` : `.. controls ${P(p[0])} and ${P(p[1])} .. ${P(p[2])}`)).join(' ');
+  // 制御点がグラフの外へ大きくはみ出す曲線は、2つに分ける。TeX は制御点まで図の大きさに数えるので、上下に余白ができてしまう
+  const room = [0.05 * (x1 - x0), 0.05 * (y1 - y0)];
+  const far = ([x, y]) => x < x0 - room[0] || x > x1 + room[0] || y < y0 - room[1] || y > y1 + room[1];
+  const halve = (p, [a, b, q], depth) => {
+    if (depth === 0 || !(far(a) || far(b))) return [[a, b, q]];
+    const m = (u, v) => [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2];
+    const [pa, ab, bq] = [m(p, a), m(a, b), m(b, q)];
+    const [l, r] = [m(pa, ab), m(ab, bq)];
+    const c = m(l, r);
+    return [...halve(p, [pa, l, c], depth - 1), ...halve(c, [r, bq, q], depth - 1)];
+  };
+  const tame = (path) => path.flatMap((p, i) => (i === 0 || p.length === 1 ? [p] : halve(i === 1 ? path[0] : path[i - 1].at(-1), p, 6)));
   const swap = (path) => path.map((p, i) => (i === 0 ? [p[1], p[0]] : p.map(([a, b]) => [b, a])));
   const win = { x: [x0, x1], y: [y0, y1] };
   const axis = { x: y0 <= 0 && 0 <= y1 ? 0 : y0 > 0 ? y0 : y1, y: x0 <= 0 && 0 <= x1 ? 0 : x0 > 0 ? x0 : x1 }; // 軸の位置
@@ -426,7 +438,7 @@ function graph(s) {
     if (!(lo < hi)) return false;
     const runs = trace(f, [lo, hi], v, uu, uv);
     for (const r of runs) {
-      out.push(`${draw(style)} ${pathOf(c.kind === 'y' ? r.path : swap(r.path))};`);
+      out.push(`${draw(style)} ${pathOf(tame(c.kind === 'y' ? r.path : swap(r.path)))};`);
       const n = Math.ceil((r.to - r.from) * uu / 0.05);
       sheet.path(Array.from({ length: n + 1 }, (_, i) => r.from + (r.to - r.from) * i / n).map((q) => [q, c.f(q)]).filter((p) => Number.isFinite(p[1])).map((p) => inCm(c.kind === 'y' ? p : [p[1], p[0]])));
     }
@@ -673,8 +685,9 @@ function polygon(s) {
   return { pts, order: [...pts.keys()], marks: [] };
 }
 export const ROUNDS = ['円', 'おうぎ形'];
+const HIDDEN = '中心'; // 中心の欄が空なら、点も名前もかかない
 function round(s) {
-  const o = (namesIn(String(s.o || 'O').normalize('NFKC'))[0]) || 'O';
+  const o = namesIn(String(s.o ?? 'O').normalize('NFKC'))[0] || HIDDEN;
   const pts = new Map([[o, [0, 0]]]);
   if (s.shape === 'おうぎ形') {
     const g = constant(String(s.angle).replace(/\s*(?:°|度)\s*$/, ''), '中心角').v;
@@ -925,6 +938,7 @@ function shape(s, made) {
 
   // 点の名前。線のないほうへ出す
   for (const [n, p] of at) {
+    if (n === HIDDEN) continue;
     const dirs = neighbors.get(n);
     if (center && (n !== center || arc[1] - arc[0] === 360) && around.includes(n)) { const t = sub(p, mid); dirs.push(unit([-t[1], t[0]]), unit([t[1], -t[0]])); }
     const list = [];

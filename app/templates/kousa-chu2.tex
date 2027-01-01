@@ -1,0 +1,136 @@
+\documentclass[uplatex,dvipdfmx,11pt,nomag*,twocolumn]{jsarticle}
+\usepackage[dvipdfmx,papersize={364mm,257mm},margin=15mm,columnsep=14mm]{geometry}
+\usepackage{tikz}
+\usepackage{mondaitex}
+\setlength{\columnseprule}{0.4pt}
+\pagestyle{empty}
+
+\begin{document}
+\midashi{定期考査 中2（式の計算・連立方程式・一次関数）}
+\kimeiran\hfill\underline{\makebox[4zw]{}}／\haitengoukei 点
+
+\daimon 次の計算をしなさい。
+\begin{shoumon}
+  \item $(3x-5y)-(x-2y)$ \haiten{4}
+  \begin{kaitou}
+    $2x-3y$
+  \end{kaitou}
+  \item $2(4a+b)-3(2a-b)$ \haiten{4}
+  \begin{kaitou}
+    $2a+5b$
+  \end{kaitou}
+  \item $12x^2y\div(-4x)$ \haiten{4}
+  \begin{kaitou}
+    $-3xy$
+  \end{kaitou}
+  \item $\dfrac{3x+y}{2}-\dfrac{x-2y}{3}$ \haiten{4}
+  \begin{kaitou}
+    $\dfrac{3(3x+y)-2(x-2y)}{6}=\dfrac{7x+7y}{6}$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 次の問いに答えなさい。
+\begin{shoumon}
+  \item $x=2$、$y=-3$ のとき、$8x^2y\div4x$ の値を求めなさい。\haiten{4}
+  \begin{kaitou}
+    $8x^2y\div4x=2xy=-12$
+  \end{kaitou}
+  \item 等式 $3x+2y=8$ を、$y$ について解きなさい。\haiten{4}
+  \begin{kaitou}
+    $y=\dfrac{8-3x}{2}$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 次の連立方程式を解きなさい。
+\begin{shoumon}
+  \item $\begin{cases} x+y=7 \\ x-y=1 \end{cases}$ \haiten{5}
+  \begin{kaitou}
+    $x=4,\ y=3$
+  \end{kaitou}
+  \item $\begin{cases} 3x+2y=4 \\ x-2y=12 \end{cases}$ \haiten{5}
+  \begin{kaitou}
+    $x=4,\ y=-4$
+  \end{kaitou}
+  \item $\begin{cases} y=2x-1 \\ 3x+y=14 \end{cases}$ \haiten{5}
+  \begin{kaitou}
+    $x=3,\ y=5$
+  \end{kaitou}
+  \item $\begin{cases} 2x+3y=1 \\ 5x-2y=12 \end{cases}$ \haiten{5}
+  \begin{kaitou}
+    $x=2,\ y=-1$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 一次関数 $y=-2x+6$ について、次の問いに答えなさい。
+\begin{shoumon}
+  \item グラフの傾きと切片を答えなさい。\haiten{5}
+  \begin{kaitou}
+    傾き $-2$、切片 $6$
+  \end{kaitou}
+  \item $x$ の値が1から4まで増加するときの、$y$ の増加量を求めなさい。\haiten{5}
+  \begin{kaitou}
+    $-2\times(4-1)=-6$
+  \end{kaitou}
+  \item グラフと $x$ 軸との交点の座標を求めなさい。\haiten{5}
+  \begin{kaitou}
+    $(3,\ 0)$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 次の条件をみたす一次関数の式を求めなさい。
+\begin{shoumon}
+  \item グラフの傾きが3で、点 $(2,\ 1)$ を通る。\haiten{5}
+  \begin{kaitou}
+    $y=3x-5$
+  \end{kaitou}
+  \item グラフが2点 $(-1,\ 5)$、$(3,\ -3)$ を通る。\haiten{5}
+  \begin{kaitou}
+    $y=-2x+3$
+  \end{kaitou}
+  \item グラフが直線 $y=\dfrac{1}{2}x$ に平行で、点 $(4,\ -1)$ を通る。\haiten{5}
+  \begin{kaitou}
+    $y=\dfrac{1}{2}x-3$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 次の図で、直線 $\ell$ は $y=x+2$、直線 $m$ は $y=-2x+8$ のグラフである。$\ell$ と $m$ の交点をA、$\ell$、$m$ と $x$ 軸との交点をそれぞれB、Cとする。
+\begin{center}
+  % 図（「図・グラフ」ボタンで直せます）: {"k":"graph","x0":"-3","x1":"6","y0":"-1.5","y1":"6","items":[{"t":"f","e":"y=x+2","d":"","o2":"かかない","s":"実線","l":false},{"t":"f","e":"y=-2x+8","d":"","o2":"かかない","s":"実線","l":false},{"t":"p","e":"A(2,4)","h":false,"o":false,"a":"右"},{"t":"p","e":"B(-2,0)","h":false,"o":false,"a":"右下"},{"t":"p","e":"C(4,0)","h":false,"o":false,"a":"左下"}]}
+  \begin{tikzpicture}[x=0.66667cm, y=0.66667cm]
+    \draw[-stealth] (-3,0) -- (6,0) node[right] {$x$};
+    \draw[-stealth] (0,-1.5) -- (0,6) node[above] {$y$};
+    \node[below left] at (0,0) {O};
+    \draw[thick] (-3,-1) -- (4,6);
+    \draw[thick] (1,6) -- (4.75,-1.5);
+    \fill (2,4) circle[radius=1.8pt];
+    \fill (-2,0) circle[radius=1.8pt];
+    \fill (4,0) circle[radius=1.8pt];
+    \node[right] at (2,4) {$\mathrm{A}$};
+    \node[below right] at (-2,0) {$\mathrm{B}$};
+    \node[below left] at (4,0) {$\mathrm{C}$};
+  \end{tikzpicture}
+\end{center}
+\begin{shoumon}
+  \item 点Aの座標を求めなさい。\haiten{6}
+  \begin{kaitou}
+    $x+2=-2x+8$ より $x=2$。よって $(2,\ 4)$
+  \end{kaitou}
+  \item $\triangle\mathrm{ABC}$ の面積を求めなさい。\haiten{6}
+  \begin{kaitou}
+    $\mathrm{B}(-2,\ 0)$、$\mathrm{C}(4,\ 0)$ より $\dfrac{1}{2}\times6\times4=12$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon りんご3個とみかん5個を買うと750円、りんご5個とみかん2個を買うと870円である。
+\begin{shoumon}
+  \item りんご1個を $x$ 円、みかん1個を $y$ 円として、連立方程式をつくりなさい。\haiten{7}
+  \begin{kaitou}
+    $\begin{cases} 3x+5y=750 \\ 5x+2y=870 \end{cases}$
+  \end{kaitou}
+  \item りんご1個とみかん1個の値段を、それぞれ求めなさい。\haiten{7}
+  \begin{kaitou}
+    $x=150,\ y=60$ より、りんご150円、みかん60円
+  \end{kaitou}
+\end{shoumon}
+
+\end{document}

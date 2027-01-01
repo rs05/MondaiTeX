@@ -1,0 +1,129 @@
+\documentclass[uplatex,dvipdfmx,11pt,nomag*,twocolumn]{jsarticle}
+\usepackage[dvipdfmx,papersize={364mm,257mm},margin=15mm,columnsep=14mm]{geometry}
+\usepackage{tikz}
+\usepackage{mondaitex}
+\setlength{\columnseprule}{0.4pt}
+\pagestyle{empty}
+
+\begin{document}
+\midashi{定期考査 数学III（極限・微分法・積分法）}
+\kimeiran\hfill\underline{\makebox[4zw]{}}／\haitengoukei 点
+
+\daimon 次の極限を求めよ。
+\begin{shoumon}
+  \item $\displaystyle\lim_{n\to\infty}(\sqrt{n^2+3n}-n)$ \haiten{4}
+  \begin{kaitou}
+    $\displaystyle\lim_{n\to\infty}\dfrac{3}{\sqrt{1+\frac{3}{n}}+1}=\dfrac{3}{2}$
+  \end{kaitou}
+  \item $\displaystyle\lim_{x\to0}\dfrac{\sin4x}{2x}$ \haiten{4}
+  \begin{kaitou}
+    $2$
+  \end{kaitou}
+  \item $\displaystyle\lim_{x\to\infty}\left(1+\dfrac{2}{x}\right)^x$ \haiten{4}
+  \begin{kaitou}
+    $e^2$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 次の関数を微分せよ。
+\begin{shoumon}
+  \item $y=x^2e^x$ \haiten{4}
+  \begin{kaitou}
+    $y'=(x^2+2x)e^x$
+  \end{kaitou}
+  \item $y=\dfrac{\log x}{x}$ \haiten{4}
+  \begin{kaitou}
+    $y'=\dfrac{1-\log x}{x^2}$
+  \end{kaitou}
+  \item $y=\sin^3 x$ \haiten{4}
+  \begin{kaitou}
+    $y'=3\sin^2 x\cos x$
+  \end{kaitou}
+  \item $y=\sqrt{x^2+1}$ \haiten{4}
+  \begin{kaitou}
+    $y'=\dfrac{x}{\sqrt{x^2+1}}$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 原点から曲線 $y=e^x$ に引いた接線の方程式を求めよ。\haiten{7}
+\begin{kaitou}
+  接点を $(t,\ e^t)$ とすると $y=e^t(x-t)+e^t$。原点を通るので $t=1$。よって $y=ex$
+\end{kaitou}
+
+\daimon 関数 $f(x)=xe^{-x}$ について、次の問いに答えよ。ただし、$\displaystyle\lim_{x\to\infty}xe^{-x}=0$ を用いてよい。
+\begin{shoumon}
+  \item 極値を求めよ。\haiten{7}
+  \begin{kaitou}
+    $f'(x)=(1-x)e^{-x}$ より、$x=1$ で極大値 $\dfrac{1}{e}$
+  \end{kaitou}
+  \item 曲線 $y=f(x)$ の変曲点の座標を求めよ。\haiten{5}
+  \begin{kaitou}
+    $f''(x)=(x-2)e^{-x}$ より $\left(2,\ \dfrac{2}{e^2}\right)$
+  \end{kaitou}
+  \item 曲線 $y=f(x)$ の概形をかけ。\haiten{6}
+  \kaitouyoushi{52mm}
+  \begin{kaitou}
+
+    % 図（「図・グラフ」ボタンで直せます）: {"k":"graph","y0":"-0.8","y1":"0.6","h":"4","xt":"1, 2","yt":"1/e","items":[{"t":"f","e":"y=x e^(-x)","d":"","o2":"かかない","s":"実線","l":false},{"t":"p","e":"(1,1/e)","h":true,"o":false,"a":""},{"t":"p","e":"(2,2/e^2)","h":false,"o":false,"a":""}]}
+    \begin{tikzpicture}[x=1cm, y=2.85714cm]
+      \draw[-stealth] (-1,0) -- (5,0) node[right] {$x$};
+      \draw[-stealth] (0,-0.8) -- (0,0.6) node[above] {$y$};
+      \draw ([yshift=2pt]2,0) -- ([yshift=-2pt]2,0) node[below, font=\small] {$2$};
+      \draw ([yshift=2pt]1,0) -- ([yshift=-2pt]1,0) node[below, font=\small] {$1$};
+      \draw ([xshift=2pt]0,0.3679) -- ([xshift=-2pt]0,0.3679) node[left, font=\small] {$\dfrac{1}{e}$};
+      \node[below right] at (0,0) {O};
+      \draw[densely dotted] (1,0) -- (1,0.3679) -- (0,0.3679);
+      \draw[thick] (-0.49,-0.8) .. controls (-0.261,-0.2436) and (-0.033,0.0101) .. (0.196,0.1612) .. controls (0.425,0.3124) and (0.654,0.354) .. (0.882,0.3651) .. controls (1.111,0.3763) and (1.34,0.3539) .. (1.569,0.3268) .. controls (1.797,0.2997) and (2.026,0.2666) .. (2.255,0.2365) .. controls (3.17,0.1161) and (4.085,0.0584) .. (5,0.0337);
+      \fill (1,0.3679) circle[radius=1.8pt];
+      \fill (2,0.2707) circle[radius=1.8pt];
+    \end{tikzpicture}
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 次の不定積分、定積分を求めよ。
+\begin{shoumon}
+  \item $\displaystyle\int x\cos x\,dx$ \haiten{5}
+  \begin{kaitou}
+    $x\sin x+\cos x+C$（$C$ は積分定数）
+  \end{kaitou}
+  \item $\displaystyle\int_0^1 xe^{x^2}\,dx$ \haiten{5}
+  \begin{kaitou}
+    $\Bigl[\dfrac{1}{2}e^{x^2}\Bigr]_0^1=\dfrac{e-1}{2}$
+  \end{kaitou}
+  \item $\displaystyle\int_0^{\frac{\pi}{2}}\sin^2 x\,dx$ \haiten{5}
+  \begin{kaitou}
+    $\displaystyle\int_0^{\frac{\pi}{2}}\dfrac{1-\cos2x}{2}\,dx=\dfrac{\pi}{4}$
+  \end{kaitou}
+  \item $\displaystyle\int_1^e x\log x\,dx$ \haiten{5}
+  \begin{kaitou}
+    $\Bigl[\dfrac{x^2}{2}\log x-\dfrac{x^2}{4}\Bigr]_1^e=\dfrac{e^2+1}{4}$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 曲線 $y=\sqrt{x}$ と $x$ 軸、直線 $x=4$ で囲まれた部分を $D$ とする。
+\begin{shoumon}
+  \item $D$ の面積を求めよ。\haiten{6}
+  \begin{kaitou}
+    $\displaystyle\int_0^4\sqrt{x}\,dx=\dfrac{16}{3}$
+  \end{kaitou}
+  \item $D$ を $x$ 軸のまわりに1回転してできる立体の体積を求めよ。\haiten{6}
+  \begin{kaitou}
+    $\pi\displaystyle\int_0^4 x\,dx=8\pi$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon $x>0$ のとき、不等式 $e^x>1+x$ を証明せよ。\haiten{8}
+\begin{kaitou}
+  $f(x)=e^x-(1+x)$ とおくと $f'(x)=e^x-1$
+
+  $x>0$ のとき $f'(x)>0$ だから、$f(x)$ は $x\geqq0$ で増加する。
+
+  $f(0)=0$ より、$x>0$ のとき $f(x)>0$。すなわち $e^x>1+x$
+\end{kaitou}
+
+\daimon 極限 $\displaystyle\lim_{n\to\infty}\sum_{k=1}^n\dfrac{n}{n^2+k^2}$ を求めよ。\haiten{7}
+\begin{kaitou}
+  $\displaystyle\lim_{n\to\infty}\dfrac{1}{n}\sum_{k=1}^n\dfrac{1}{1+\left(\frac{k}{n}\right)^2}=\int_0^1\dfrac{dx}{1+x^2}=\dfrac{\pi}{4}$
+\end{kaitou}
+
+\end{document}

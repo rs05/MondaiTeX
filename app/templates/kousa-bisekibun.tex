@@ -1,0 +1,125 @@
+\documentclass[uplatex,dvipdfmx,11pt,nomag*,twocolumn]{jsarticle}
+\usepackage[dvipdfmx,papersize={364mm,257mm},margin=15mm,columnsep=14mm]{geometry}
+\usepackage{tikz}
+\usepackage{mondaitex}
+\setlength{\columnseprule}{0.4pt}
+\pagestyle{empty}
+
+\begin{document}
+\midashi{定期考査 数学II（微分法・積分法）}
+\kimeiran\hfill\underline{\makebox[4zw]{}}／\haitengoukei 点
+
+\daimon 次の関数を微分せよ。
+\begin{shoumon}
+  \item $y=3x^2-5x+2$ \haiten{4}
+  \begin{kaitou}
+    $y'=6x-5$
+  \end{kaitou}
+  \item $y=-2x^3+x^2-4$ \haiten{4}
+  \begin{kaitou}
+    $y'=-6x^2+2x$
+  \end{kaitou}
+  \item $y=(2x+1)(x-3)$ \haiten{4}
+  \begin{kaitou}
+    $y=2x^2-5x-3$ より $y'=4x-5$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 次の不定積分、定積分を求めよ。
+\begin{shoumon}
+  \item $\displaystyle\int(6x^2-4x+1)\,dx$ \haiten{4}
+  \begin{kaitou}
+    $2x^3-2x^2+x+C$（$C$ は積分定数）
+  \end{kaitou}
+  \item $\displaystyle\int_0^2(3x^2-2x)\,dx$ \haiten{4}
+  \begin{kaitou}
+    $\Bigl[x^3-x^2\Bigr]_0^2=4$
+  \end{kaitou}
+  \item $\displaystyle\int_{-1}^1(x^3+3x^2+x)\,dx$ \haiten{4}
+  \begin{kaitou}
+    $2\displaystyle\int_0^1 3x^2\,dx=2$
+  \end{kaitou}
+  \item $\displaystyle\int_1^3(x-1)(x-3)\,dx$ \haiten{4}
+  \begin{kaitou}
+    $-\dfrac{1}{6}(3-1)^3=-\dfrac{4}{3}$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 次の接線の方程式を求めよ。
+\begin{shoumon}
+  \item 曲線 $y=x^2-3x$ 上の点 $(2,\ -2)$ における接線\haiten{6}
+  \begin{kaitou}
+    $y'=2x-3$ より傾きは $1$。よって $y=x-4$
+  \end{kaitou}
+  \item 点 $(1,\ -3)$ から曲線 $y=x^2$ に引いた接線\haiten{6}
+  \begin{kaitou}
+    接点を $(t,\ t^2)$ とすると、接線は $y=2tx-t^2$
+
+    点 $(1,\ -3)$ を通るので $t^2-2t-3=0$、$t=3,\ -1$。よって $y=6x-9,\ y=-2x-1$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 関数 $y=x^3-3x^2+4$ について、次の問いに答えよ。
+\begin{shoumon}
+  \item 極値を求めよ。\haiten{7}
+  \begin{kaitou}
+    $y'=3x(x-2)$ より、$x=0$ で極大値 $4$、$x=2$ で極小値 $0$
+  \end{kaitou}
+  \item グラフをかけ。\haiten{7}
+  \kaitouyoushi{58mm}
+  \begin{kaitou}
+
+    % 図（「図・グラフ」ボタンで直せます）: {"k":"graph","x0":"-2","x1":"4","y0":"-2.5","y1":"6","w":"4.5","h":"4.5","xt":"-1, 2","yt":"4","items":[{"t":"f","e":"y=x^3-3x^2+4","d":"","o2":"かかない","s":"実線","l":false}]}
+    \begin{tikzpicture}[x=0.75cm, y=0.52941cm]
+      \draw[-stealth] (-2,0) -- (4,0) node[right] {$x$};
+      \draw[-stealth] (0,-2.5) -- (0,6) node[above] {$y$};
+      \draw ([yshift=2pt]-1,0) -- ([yshift=-2pt]-1,0) node[below right, font=\small] {$-1$};
+      \draw ([yshift=2pt]2,0) -- ([yshift=-2pt]2,0) node[below, font=\small] {$2$};
+      \draw ([xshift=2pt]0,4) -- ([xshift=-2pt]0,4) node[above left, font=\small] {$4$};
+      \node[below right] at (0,0) {O};
+      \draw[thick] (-1.238,-2.5) .. controls (-0.499,6.391) and (0.24,4.28) .. (0.979,2.064) .. controls (1.718,-0.152) and (2.457,-2.473) .. (3.196,6);
+    \end{tikzpicture}
+  \end{kaitou}
+  \item $-1\leqq x\leqq4$ における最大値と最小値を求めよ。\haiten{6}
+  \begin{kaitou}
+    $x=4$ で最大値 $20$、$x=-1,\ 2$ で最小値 $0$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 3次方程式 $x^3-3x-a=0$ が異なる3つの実数解をもつように、定数 $a$ の値の範囲を定めよ。\haiten{8}
+\begin{kaitou}
+  $y=x^3-3x$ は、$x=-1$ で極大値 $2$、$x=1$ で極小値 $-2$ をとる。
+
+  直線 $y=a$ と3つの共有点をもてばよいから $-2<a<2$
+\end{kaitou}
+
+\daimon 次の部分の面積を求めよ。
+\begin{shoumon}
+  \item 放物線 $y=-x^2+x+2$ と $x$ 軸で囲まれた部分\haiten{7}
+  \begin{kaitou}
+    $\displaystyle\int_{-1}^2(-x^2+x+2)\,dx=\dfrac{9}{2}$
+  \end{kaitou}
+  \item 放物線 $y=x^2-x-1$ と直線 $y=x+2$ で囲まれた部分\haiten{7}
+  \begin{kaitou}
+    $\displaystyle\int_{-1}^3\{(x+2)-(x^2-x-1)\}\,dx=\dfrac{32}{3}$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 1辺12 cm の正方形の厚紙の4すみから、1辺 $x$ cm の正方形を切り取り、残りを折り曲げて、ふたのない箱を作る。箱の容積を $V\ \mathrm{cm^3}$ とする。
+\begin{shoumon}
+  \item $V$ を $x$ の式で表し、$x$ の値の範囲も答えよ。\haiten{5}
+  \begin{kaitou}
+    $V=x(12-2x)^2\ (0<x<6)$
+  \end{kaitou}
+  \item $V$ が最大となる $x$ の値と、そのときの $V$ の値を求めよ。\haiten{6}
+  \begin{kaitou}
+    $V'=12(x-2)(x-6)$ より、$x=2$ で最大値 $128$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 等式 $f(x)=2x+\displaystyle\int_0^2 f(t)\,dt$ をみたす関数 $f(x)$ を求めよ。\haiten{7}
+\begin{kaitou}
+  $\displaystyle\int_0^2 f(t)\,dt=k$ とおくと $k=\int_0^2(2t+k)\,dt=4+2k$ より $k=-4$。よって $f(x)=2x-4$
+\end{kaitou}
+
+\end{document}

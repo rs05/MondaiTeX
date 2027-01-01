@@ -43,11 +43,16 @@ test('関数のグラフは、式の上を通る', () => {
       assert.ok(best < 0.03, `${e} (${x}, ${y}) が ${best}cm ずれている`);
     }
   }
+  // 制御点も、グラフの外へ大きくはみ出さない（はみ出すと、図の上下に余白ができる）
+  for (const e of ['y=x^3-3x^2+4', 'y=x^2-4x+3', 'x=y^2-2', 'y=1/x', 'y=x^4-4x^2']) {
+    const t = F.makeFigure({ k: 'graph', x0: '-2', x1: '4', y0: '-2.5', y1: '6', items: [f(e)] });
+    for (const [, x, y] of t.slice(t.indexOf('[thick]')).matchAll(/\((-?[\d.]+),(-?[\d.]+)\)/g)) assert.ok(x >= -2.31 && x <= 4.31 && y >= -2.93 && y <= 6.43, `${e} (${x}, ${y})`);
+  }
   assert.equal(curves(graph(-4, 4, [f('y=1/x')])).length, 2); // 切れ目をつながない
   assert.equal(curves(graph(-4, 4, [f('y=tan x')])).length, 3);
   assert.equal(curves(graph(-2, 2, [f('y=|x|/x')])).length, 2);
   assert.equal(curves(graph(-2, 3, [f('y=(x^2-1)/(x-1)')])).length, 1); // 1点だけ値がないところは、つなぐ
-  assert.match(graph(-1, 5, [f('y=x^2-4x+3')]), /\\draw\[thick\] \S+ \.\. controls \S+ and \S+ \.\. \S+;/); // 放物線は1本で書ける
+  assert.match(graph(-1, 5, [f('y=x^2-4x+3')]), /\\draw\[thick\] \S+(?: \.\. controls \S+ and \S+ \.\. \S+){1,2};/); // 放物線は1本で書ける
 });
 
 test('円・だ円・双曲線・縦の線', () => {
@@ -117,6 +122,10 @@ test('加えた点と線、書く文字', () => {
   for (const [spec, re] of [[{ add: 'H=あ' }, /わかりません/], [{ add: 'A=BCの中点' }, /もうあります/], [{ lines: 'AZ' }, /「Z」がありません/], [{ text: 'AB' }, /書く文字/], [{ lines: 'Aの接線' }, /円で/], [{ w: '100' }, /1〜30/]]) assert.throws(() => F.makeFigure({ k: 'tri', ...spec }), re);
   assert.match(F.makeFigure({ k: 'poly', shape: '正多角形', n: '6', names: '', add: '', lines: '' }), /cycle;/);
   for (const shape of F.POLYGONS) assert.match(F.makeFigure({ k: 'poly', shape, n: '5' }), /cycle;/, shape);
+  assert.match(F.makeFigure({ k: 'circle', text: '', lines: '' }), /mathrm\{O\}/);
+  const bare = F.makeFigure({ k: 'circle', o: '', text: '', lines: '' }); // 中心の欄が空なら、中心をかかない
+  assert.ok(!/mathrm\{O\}|中心|circle\[radius=1\.3pt\]/.test(bare), bare);
+  assert.match(F.makeFigure({ k: 'graph', x0: '-1', x1: '3', items: [f('y=x'), { t: 'p', e: '①(1,1)', h: false, o: false, a: '右' }] }), /\{①\}/);
   for (const shape of F.ROUNDS) assert.match(F.makeFigure({ k: 'circle', shape, text: '', lines: '' }), /thick/, shape);
   assert.throws(() => F.makeFigure({ k: 'circle', on: 'A' }), /左回り/);
 });

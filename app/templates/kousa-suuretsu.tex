@@ -1,0 +1,107 @@
+\documentclass[uplatex,dvipdfmx,11pt,nomag*,twocolumn]{jsarticle}
+\usepackage[dvipdfmx,papersize={364mm,257mm},margin=15mm,columnsep=14mm]{geometry}
+\usepackage{mondaitex}
+\setlength{\columnseprule}{0.4pt}
+\pagestyle{empty}
+
+\begin{document}
+\midashi{定期考査 数学B（数列）}
+\kimeiran\hfill\underline{\makebox[4zw]{}}／\haitengoukei 点
+
+\daimon 次の数列の一般項 $a_n$ を求めよ。
+\begin{shoumon}
+  \item 初項3、公差4の等差数列\haiten{5}
+  \begin{kaitou}
+    $a_n=4n-1$
+  \end{kaitou}
+  \item 第3項が5、第8項が $-10$ の等差数列\haiten{5}
+  \begin{kaitou}
+    初項 $11$、公差 $-3$ より $a_n=-3n+14$
+  \end{kaitou}
+  \item 等比数列 $2,\ 6,\ 18,\ 54,\ \cdots$ \haiten{5}
+  \begin{kaitou}
+    $a_n=2\cdot3^{n-1}$
+  \end{kaitou}
+  \item 第2項が6、第5項が48で、公比が実数の等比数列\haiten{5}
+  \begin{kaitou}
+    初項 $3$、公比 $2$ より $a_n=3\cdot2^{n-1}$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 次の和を求めよ。
+\begin{shoumon}
+  \item 初項2、公差3の等差数列の、初項から第20項までの和\haiten{5}
+  \begin{kaitou}
+    $\dfrac{20}{2}(2\cdot2+19\cdot3)=610$
+  \end{kaitou}
+  \item 初項3、公比2の等比数列の、初項から第6項までの和\haiten{5}
+  \begin{kaitou}
+    $\dfrac{3(2^6-1)}{2-1}=189$
+  \end{kaitou}
+  \item 1から100までの整数のうち、7の倍数の和\haiten{5}
+  \begin{kaitou}
+    $7(1+2+\cdots+14)=735$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 次の和を求めよ。
+\begin{shoumon}
+  \item $\displaystyle\sum_{k=1}^n(2k+3)$ \haiten{6}
+  \begin{kaitou}
+    $n(n+1)+3n=n(n+4)$
+  \end{kaitou}
+  \item $\displaystyle\sum_{k=1}^n k(k+1)$ \haiten{6}
+  \begin{kaitou}
+    $\dfrac{1}{6}n(n+1)(2n+1)+\dfrac{1}{2}n(n+1)=\dfrac{1}{3}n(n+1)(n+2)$
+  \end{kaitou}
+  \item $\displaystyle\sum_{k=1}^n\dfrac{1}{k(k+1)}$ \haiten{6}
+  \begin{kaitou}
+    $\displaystyle\sum_{k=1}^n\left(\dfrac{1}{k}-\dfrac{1}{k+1}\right)=1-\dfrac{1}{n+1}=\dfrac{n}{n+1}$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 数列 $1,\ 2,\ 5,\ 10,\ 17,\ 26,\ \cdots$ の一般項 $a_n$ を求めよ。\haiten{8}
+\begin{kaitou}
+  階差数列は $1,\ 3,\ 5,\ 7,\ \cdots$ で、その第 $k$ 項は $2k-1$
+
+  $n\geqq2$ のとき $a_n=1+\displaystyle\sum_{k=1}^{n-1}(2k-1)=1+(n-1)^2=n^2-2n+2$。$n=1$ のときも成り立つ。
+\end{kaitou}
+
+\daimon 初項から第 $n$ 項までの和 $S_n$ が $S_n=n^2+3n$ で表される数列の一般項 $a_n$ を求めよ。\haiten{8}
+\begin{kaitou}
+  $n\geqq2$ のとき $a_n=S_n-S_{n-1}=2n+2$
+
+  $a_1=S_1=4$ だから、$n=1$ のときも成り立つ。よって $a_n=2n+2$
+\end{kaitou}
+
+\daimon 次のように定められた数列の一般項 $a_n$ を求めよ。
+\begin{shoumon}
+  \item $a_1=2,\ a_{n+1}=a_n+5$ \haiten{6}
+  \begin{kaitou}
+    $a_n=5n-3$
+  \end{kaitou}
+  \item $a_1=1,\ a_{n+1}=3a_n+2$ \haiten{6}
+  \begin{kaitou}
+    $a_{n+1}+1=3(a_n+1)$ より $a_n=2\cdot3^{n-1}-1$
+  \end{kaitou}
+  \item $a_1=1,\ a_{n+1}=a_n+2n$ \haiten{6}
+  \begin{kaitou}
+    $a_n=1+\displaystyle\sum_{k=1}^{n-1}2k=n^2-n+1$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon $n$ が自然数のとき、等式 $1+3+5+\cdots+(2n-1)=n^2$ を、数学的帰納法によって証明せよ。\haiten{13}
+\kaitouyoushi{70mm}
+\begin{kaitou}
+  [1]\ $n=1$ のとき、（左辺）$=1$、（右辺）$=1^2=1$ より成り立つ。
+
+  [2]\ $n=k$ のとき成り立つ、すなわち $1+3+\cdots+(2k-1)=k^2$ と仮定する。
+
+  $n=k+1$ のとき、（左辺）$=k^2+\{2(k+1)-1\}=k^2+2k+1=(k+1)^2$
+
+  よって、$n=k+1$ のときも成り立つ。
+
+  [1]、[2]から、すべての自然数 $n$ について成り立つ。
+\end{kaitou}
+
+\end{document}

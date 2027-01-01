@@ -128,28 +128,42 @@ function missingPackages() {
 }
 
 // 同梱のテンプレートをすべて、問題版と解答版の両方で組んでみる。足りないパッケージもここで見つかる。
-// 最後に、古い書き方の見本（furui.tex）を pLaTeX で組む。
+// 最後に、古い書き方の見本（furui.tex）を pLaTeX で組む。数が多いので、4つまで並べて進める。
 async function smokeTest() {
   const dir = path.join(ROOT, 'work', 'smoke');
   fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(dir, { recursive: true });
   const tpl = path.join(ROOT, 'app', 'templates');
   const env = texEnv({ TEXINPUTS: texInputs() });
-  const list = JSON.parse(fs.readFileSync(path.join(tpl, 'templates.json'), 'utf8')).map(({ id }) => [id, tpl, ['mondai', 'kaitou']]);
-  for (const [id, from, variants] of [...list, ['furui', __dirname, ['mondai']]]) {
+  const jobs = [];
+  const add = (id, from, variants) => {
     const text = fs.readFileSync(path.join(from, `${id}.tex`), 'utf8');
     fs.writeFileSync(path.join(dir, `${id}.tex`), text);
-    const engine = pickEngine(text);
-    for (const variant of variants) {
-      const job = `${id}-${variant}`;
-      fs.writeFileSync(path.join(dir, `${job}.tex`), jobTex({ variant, engine, text, file: `${id}.tex` }));
-      const a = await run(path.join(TEXBIN, `${engine}.exe`), ['-no-shell-escape', '-interaction=nonstopmode', '-halt-on-error', '-kanji=utf8', `${job}.tex`], { log: 'smoke.log', env, cwd: dir });
-      if (a !== 0) return false;
-      const b = await run(path.join(TEXBIN, 'dvipdfmx.exe'), ['-q', `${job}.dvi`], { log: 'smoke.log', env, cwd: dir });
-      if (b !== 0 || !exists(path.join(dir, `${job}.pdf`))) return false;
+    for (const variant of variants) jobs.push({ job: `${id}-${variant}`, id, variant, text, engine: pickEngine(text) });
+  };
+  for (const { id } of JSON.parse(fs.readFileSync(path.join(tpl, 'templates.json'), 'utf8'))) add(id, tpl, ['mondai', 'kaitou']);
+  add('furui', __dirname, ['mondai']);
+
+  const make = async ({ job, id, variant, text, engine }) => {
+    fs.writeFileSync(path.join(dir, `${job}.tex`), jobTex({ variant, engine, text, file: `${id}.tex` }));
+    const opt = { log: 'smoke.log', env, cwd: dir };
+    return await run(path.join(TEXBIN, `${engine}.exe`), ['-no-shell-escape', '-interaction=nonstopmode', '-halt-on-error', '-kanji=utf8', `${job}.tex`], opt) === 0
+      && await run(path.join(TEXBIN, 'dvipdfmx.exe'), ['-q', `${job}.dvi`], opt) === 0
+      && exists(path.join(dir, `${job}.pdf`));
+  };
+  const failed = [];
+  await Promise.all(Array.from({ length: Math.min(4, os.cpus().length) }, async () => {
+    while (jobs.length && !failed.length) {
+      const j = jobs.shift();
+      if (!(await make(j))) failed.push(j.job);
     }
+  }));
+  // 並べて進めると記録が入り混じるので、組めなかったものの記録を最後にまとめて書く
+  for (const job of failed) {
+    const log = path.join(dir, `${job}.log`);
+    fs.appendFileSync(path.join(LOGS, 'smoke.log'), `\n=== 組めなかったもの: ${job}\n${exists(log) ? fs.readFileSync(log, 'utf8') : ''}`);
   }
-  return true;
+  return !failed.length;
 }
 
 const updating = process.argv.includes('--update'); // update.js から呼ばれたとき

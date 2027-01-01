@@ -5,5 +5,20 @@
   { "id": "shoutest", "title": "小テスト", "note": "B5、10分程度" },
   { "id": "jugyou", "title": "授業プリント", "note": "A4、穴埋め式" },
   { "id": "shukudai", "title": "宿題プリント", "note": "A4、書き込み欄つき" },
-  { "id": "bansho", "title": "板書・投影", "note": "A4横、大きな文字。1ページに1問" }
+  { "id": "bansho", "title": "板書・投影", "note": "A4横、大きな文字。1ページに1問" },
+  { "id": "kousa-chu1", "title": "単元別の定期考査", "note": "B4横・二段組、100点", "unit": "中1 正負の数・文字と式・一次方程式" },
+  { "id": "kousa-chu2", "title": "単元別の定期考査", "note": "B4横・二段組、100点", "unit": "中2 式の計算・連立方程式・一次関数" },
+  { "id": "kousa-chu3", "title": "単元別の定期考査", "note": "B4横・二段組、100点", "unit": "中3 展開と因数分解・平方根・二次方程式" },
+  { "id": "kousa-kazushiki", "title": "単元別の定期考査", "note": "B4横・二段組、100点", "unit": "数学I 数と式・集合" },
+  { "id": "kousa-nijikansuu", "title": "単元別の定期考査", "note": "B4横・二段組、100点", "unit": "数学I 2次関数" },
+  { "id": "kousa-sankakuhi", "title": "単元別の定期考査", "note": "B4横・二段組、100点", "unit": "数学I 図形と計量" },
+  { "id": "kousa-kakuritsu", "title": "単元別の定期考査", "note": "B4横・二段組、100点", "unit": "数学A 場合の数と確率" },
+  { "id": "kousa-shikishoumei", "title": "単元別の定期考査", "note": "B4横・二段組、100点", "unit": "数学II 式と証明・複素数と方程式" },
+  { "id": "kousa-zukei", "title": "単元別の定期考査", "note": "B4横・二段組、100点", "unit": "数学II 図形と方程式" },
+  { "id": "kousa-sankakukansuu", "title": "単元別の定期考査", "note": "B4横・二段組、100点", "unit": "数学II 三角関数" },
+  { "id": "kousa-shisuutaisuu", "title": "単元別の定期考査", "note": "B4横・二段組、100点", "unit": "数学II 指数関数と対数関数" },
+  { "id": "kousa-bisekibun", "title": "単元別の定期考査", "note": "B4横・二段組、100点", "unit": "数学II 微分法・積分法" },
+  { "id": "kousa-suuretsu", "title": "単元別の定期考査", "note": "B4横・二段組、100点", "unit": "数学B 数列" },
+  { "id": "kousa-vector", "title": "単元別の定期考査", "note": "B4横・二段組、100点", "unit": "数学C ベクトル" },
+  { "id": "kousa-sugaku3", "title": "単元別の定期考査", "note": "B4横・二段組、100点", "unit": "数学III 極限・微分法・積分法" }
 ]

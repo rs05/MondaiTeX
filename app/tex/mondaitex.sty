@@ -20,7 +20,10 @@
 \newenvironment{kaitou}{%
   \par
   \ifkaitouban
-    \begingroup\color{red!80!black}\small
+    % \nobreak は、問題とその解答がページの変わり目で離れないように
+    % \lineskip は、上下の分数どうしがくっつかないように
+    \begingroup\nobreak\color{red!80!black}\nobreak\small
+    \lineskip=.2zw\lineskiplimit=.2zw
     \noindent\textbf{【解答】}\ignorespaces
   \else
     \mtx@saveeq=\value{equation}%
@@ -89,7 +92,7 @@
   \refstepcounter{daimon}%
   \noindent\fbox{\textbf{\thedaimon}}\hspace{.7zw}#1\ignorespaces}
 \newlist{shoumon}{enumerate}{2}
-\setlist[shoumon,1]{label=(\arabic*),leftmargin=2.6zw,itemsep=.5\baselineskip,topsep=.3\baselineskip}
+\setlist[shoumon,1]{label=(\arabic*),leftmargin=2.6zw,itemsep=.5\baselineskip,topsep=.3\baselineskip,beginpenalty=10000}
 \setlist[shoumon,2]{label=(\roman*),leftmargin=2.2zw}
 
 % 見出しと記名欄

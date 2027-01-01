@@ -11,7 +11,7 @@ import { autoMode, DEFAULT_SPLIT, splitAt } from './layout.mjs';
 import { complete, SNIPPETS } from './snippets.mjs';
 import { lineAt, placeOf, refineLine, textAt } from './sync.mjs';
 import { prepareImage } from './image.js';
-import { $, api, button, guard, notice, status } from './ui.js';
+import { $, api, button, el, guard, notice, status } from './ui.js';
 import { library } from './library.js';
 import { settings } from './settings.js';
 import { points } from './points.js';
@@ -486,14 +486,20 @@ async function newDoc(from = null) {
   $('dlgtitle').textContent = from ? `「${from}」を複製` : '新しい教材';
   $('tpls').hidden = !!from;
   const tpls = await api('GET', 'templates');
-  $('tpls').replaceChildren($('tpls').querySelector('legend'), ...tpls.map((t, i) => {
-    const label = document.createElement('label');
-    const r = Object.assign(document.createElement('input'), { type: 'radio', name: 'tpl', value: t.id, checked: i === 0 });
-    const note = document.createElement('small');
-    note.textContent = t.note;
-    label.append(r, ` ${t.title} `, note);
-    return label;
-  }));
+  const choice = (t, checked) => {
+    const r = el('input', { type: 'radio', name: 'tpl', value: t.id, checked });
+    return [el('label', {}, r, ` ${t.title} `, el('small', { textContent: t.note })), r];
+  };
+  const units = tpls.filter((t) => t.unit);
+  const rows = tpls.filter((t) => !t.unit).map((t, i) => choice(t, i === 0)[0]);
+  if (units.length) {
+    // 単元のあるものは1行にまとめて、単元を選んでもらう。選んだ単元のテンプレートが、その行の値になる
+    const [label, r] = choice(units[0], false);
+    const pick = el('select', { id: 'tplunit', ariaLabel: '単元' }, ...units.map((t) => el('option', { value: t.id, textContent: t.unit })));
+    pick.onchange = pick.onpointerdown = () => { r.value = pick.value; r.checked = true; };
+    rows.push(label, pick);
+  }
+  $('tpls').replaceChildren($('tpls').querySelector('legend'), ...rows);
   $('name').value = from ? `${from.slice(0, 74)}のコピー` : '';
   $('dlgerr').textContent = '';
   $('dlg').showModal();

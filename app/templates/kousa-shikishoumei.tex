@@ -1,0 +1,120 @@
+\documentclass[uplatex,dvipdfmx,11pt,nomag*,twocolumn]{jsarticle}
+\usepackage[dvipdfmx,papersize={364mm,257mm},margin=15mm,columnsep=14mm]{geometry}
+\usepackage{mondaitex}
+\setlength{\columnseprule}{0.4pt}
+\pagestyle{empty}
+
+\begin{document}
+\midashi{定期考査 数学II（式と証明・複素数と方程式）}
+\kimeiran\hfill\underline{\makebox[4zw]{}}／\haitengoukei 点
+
+\daimon 次の問いに答えよ。
+\begin{shoumon}
+  \item $(x-2)^3$ を展開せよ。\haiten{4}
+  \begin{kaitou}
+    $x^3-6x^2+12x-8$
+  \end{kaitou}
+  \item $8x^3+27$ を因数分解せよ。\haiten{4}
+  \begin{kaitou}
+    $(2x+3)(4x^2-6x+9)$
+  \end{kaitou}
+  \item $(x+2)^5$ の展開式における $x^3$ の係数を求めよ。\haiten{4}
+  \begin{kaitou}
+    ${}_5\mathrm{C}_2\times2^2=40$
+  \end{kaitou}
+  \item $\dfrac{1}{x(x+1)}+\dfrac{1}{(x+1)(x+2)}$ を計算せよ。\haiten{4}
+  \begin{kaitou}
+    $\dfrac{2(x+1)}{x(x+1)(x+2)}=\dfrac{2}{x(x+2)}$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 整式 $x^3-2x^2+3x-1$ を $x^2-x+2$ で割った商と余りを求めよ。\haiten{6}
+\begin{kaitou}
+  商 $x-1$、余り $1$
+\end{kaitou}
+
+\daimon 次の計算をせよ。
+\begin{shoumon}
+  \item $(2+3i)(1-2i)$ \haiten{4}
+  \begin{kaitou}
+    $8-i$
+  \end{kaitou}
+  \item $\dfrac{3+i}{1-i}$ \haiten{4}
+  \begin{kaitou}
+    $\dfrac{(3+i)(1+i)}{2}=1+2i$
+  \end{kaitou}
+  \item $\sqrt{-2}\times\sqrt{-8}$ \haiten{4}
+  \begin{kaitou}
+    $\sqrt{2}i\times2\sqrt{2}i=-4$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 次の問いに答えよ。
+\begin{shoumon}
+  \item 2次方程式 $x^2-3x+4=0$ を解け。\haiten{5}
+  \begin{kaitou}
+    $x=\dfrac{3\pm\sqrt{7}i}{2}$
+  \end{kaitou}
+  \item 2次方程式 $2x^2-4x+3=0$ の2つの解を $\alpha$、$\beta$ とするとき、$\alpha^2+\beta^2$ の値を求めよ。\haiten{5}
+  \begin{kaitou}
+    $\alpha+\beta=2,\ \alpha\beta=\dfrac{3}{2}$ より $2^2-2\cdot\dfrac{3}{2}=1$
+  \end{kaitou}
+  \item (2)の $\alpha$、$\beta$ について、$(\alpha-\beta)^2$ の値を求めよ。\haiten{5}
+  \begin{kaitou}
+    $(\alpha+\beta)^2-4\alpha\beta=-2$
+  \end{kaitou}
+  \item 2次方程式 $x^2+2kx+k+2=0$ が実数解をもつように、定数 $k$ の値の範囲を定めよ。\haiten{6}
+  \begin{kaitou}
+    $\dfrac{D}{4}=k^2-k-2=(k+1)(k-2)\geqq0$ より $k\leqq-1,\ 2\leqq k$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 次の問いに答えよ。
+\begin{shoumon}
+  \item $x^3-3x+5$ を $x-2$ で割った余りを求めよ。\haiten{5}
+  \begin{kaitou}
+    $2^3-3\cdot2+5=7$
+  \end{kaitou}
+  \item 整式 $P(x)$ を $x-1$ で割ると余りが3、$x+2$ で割ると余りが $-3$ である。$P(x)$ を $(x-1)(x+2)$ で割った余りを求めよ。\haiten{7}
+  \begin{kaitou}
+    余りを $ax+b$ とおくと $a+b=3$、$-2a+b=-3$。よって $2x+1$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 次の方程式を解け。
+\begin{shoumon}
+  \item $x^3-7x+6=0$ \haiten{6}
+  \begin{kaitou}
+    $(x-1)(x-2)(x+3)=0$ より $x=1,\ 2,\ -3$
+  \end{kaitou}
+  \item $x^4-x^2-12=0$ \haiten{6}
+  \begin{kaitou}
+    $(x^2-4)(x^2+3)=0$ より $x=\pm2,\ \pm\sqrt{3}i$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 次の問いに答えよ。
+\begin{shoumon}
+  \item $a(x-1)^2+b(x-1)+c=2x^2-3x+4$ が $x$ についての恒等式となるように、定数 $a$、$b$、$c$ の値を定めよ。\haiten{7}
+  \begin{kaitou}
+    $a=2,\ b=1,\ c=3$
+  \end{kaitou}
+  \item $a+b+c=0$ のとき、$a^3+b^3+c^3=3abc$ を証明せよ。\haiten{7}
+  \begin{kaitou}
+    $c=-(a+b)$ より
+
+    （左辺）$=a^3+b^3-(a+b)^3=-3ab(a+b)$、（右辺）$=-3ab(a+b)$
+
+    よって、$a^3+b^3+c^3=3abc$ が成り立つ。
+  \end{kaitou}
+  \item $a>0$、$b>0$ のとき、$\dfrac{a}{b}+\dfrac{b}{a}\geqq2$ を証明せよ。また、等号が成り立つのはどのようなときか。\haiten{7}
+  \begin{kaitou}
+    $\dfrac{a}{b}>0$、$\dfrac{b}{a}>0$ だから、相加平均と相乗平均の大小関係より
+
+    $\dfrac{a}{b}+\dfrac{b}{a}\geqq2\sqrt{\dfrac{a}{b}\cdot\dfrac{b}{a}}=2$
+
+    等号は $\dfrac{a}{b}=\dfrac{b}{a}$、すなわち $a=b$ のとき成り立つ。
+  \end{kaitou}
+\end{shoumon}
+
+\end{document}

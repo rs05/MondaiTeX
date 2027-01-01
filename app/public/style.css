@@ -74,6 +74,7 @@ dialog { border: 1px solid #b3bdc7; border-radius: 6px; padding: 20px 24px; min-
 dialog h2 { margin: 0 0 12px; font-size: 18px; }
 dialog fieldset { margin: 14px 0; border: 1px solid #cfd6dd; border-radius: 4px; }
 dialog fieldset label { display: block; }
+#tplunit { margin: 2px 0 4px 20px; max-width: calc(100% - 20px); }
 dialog small { color: #51606e; }
 .wide { width: 100%; }
 .err { color: #b3261e; margin: 0; white-space: pre-line; }

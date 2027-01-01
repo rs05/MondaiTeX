@@ -1,0 +1,140 @@
+\documentclass[uplatex,dvipdfmx,11pt,nomag*,twocolumn]{jsarticle}
+\usepackage[dvipdfmx,papersize={364mm,257mm},margin=15mm,columnsep=14mm]{geometry}
+\usepackage{tikz}
+\usepackage{mondaitex}
+\setlength{\columnseprule}{0.4pt}
+\pagestyle{empty}
+
+\begin{document}
+\midashi{定期考査 数学I（図形と計量）}
+\kimeiran\hfill\underline{\makebox[4zw]{}}／\haitengoukei 点
+
+\daimon 次の図の直角三角形ABCで、$\sin A$、$\cos A$、$\tan A$ の値を求めよ。\haiten{9}
+\begin{center}
+  % 図（「図・グラフ」ボタンで直せます）: {"k":"tri","cond":"AB=13, BC=5, CA=12","base":"AC","text":"∠C=90°","w":"4.5"}
+  \begin{tikzpicture}
+    \draw[thick] (4.5,1.875) -- (0,0) -- (4.5,0) -- cycle;
+    \draw (4.5,0.24) -- (4.26,0.24) -- (4.26,0);
+    \node[anchor=225, inner sep=2.5pt] at (4.5,1.875) {$\mathrm{B}$};
+    \node[anchor=15, inner sep=2.5pt] at (0,0) {$\mathrm{A}$};
+    \node[anchor=150, inner sep=2.5pt] at (4.5,0) {$\mathrm{C}$};
+    \node[anchor=293, inner sep=2.5pt] at (2.25,0.937) {$13$};
+    \node[anchor=180, inner sep=2.5pt] at (4.5,0.937) {$5$};
+    \node[anchor=90, inner sep=2.5pt] at (2.25,0) {$12$};
+  \end{tikzpicture}
+\end{center}
+\begin{kaitou}
+  $\sin A=\dfrac{5}{13}$、$\cos A=\dfrac{12}{13}$、$\tan A=\dfrac{5}{12}$
+\end{kaitou}
+
+\daimon 次の式の値を求めよ。
+\begin{shoumon}
+  \item $\sin60^\circ\cos30^\circ+\cos60^\circ\sin30^\circ$ \haiten{4}
+  \begin{kaitou}
+    $\dfrac{3}{4}+\dfrac{1}{4}=1$
+  \end{kaitou}
+  \item $\sin120^\circ\cos135^\circ\tan150^\circ$ \haiten{4}
+  \begin{kaitou}
+    $\dfrac{\sqrt{3}}{2}\cdot\left(-\dfrac{1}{\sqrt{2}}\right)\cdot\left(-\dfrac{1}{\sqrt{3}}\right)=\dfrac{\sqrt{2}}{4}$
+  \end{kaitou}
+  \item $\sin^2 35^\circ+\sin^2 55^\circ$ \haiten{4}
+  \begin{kaitou}
+    $\sin^2 35^\circ+\cos^2 35^\circ=1$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon $0^\circ\leqq\theta\leqq180^\circ$ で $\cos\theta=-\dfrac{2}{3}$ のとき、$\sin\theta$ と $\tan\theta$ の値を求めよ。\haiten{8}
+\begin{kaitou}
+  $\sin\theta=\sqrt{1-\dfrac{4}{9}}=\dfrac{\sqrt{5}}{3}$、$\tan\theta=-\dfrac{\sqrt{5}}{2}$
+\end{kaitou}
+
+\daimon $0^\circ\leqq\theta\leqq180^\circ$ のとき、次の等式をみたす $\theta$ を求めよ。
+\begin{shoumon}
+  \item $\sin\theta=\dfrac{1}{\sqrt{2}}$ \haiten{5}
+  \begin{kaitou}
+    $\theta=45^\circ,\ 135^\circ$
+  \end{kaitou}
+  \item $\cos\theta=-\dfrac{\sqrt{3}}{2}$ \haiten{5}
+  \begin{kaitou}
+    $\theta=150^\circ$
+  \end{kaitou}
+  \item $\tan\theta=\sqrt{3}$ \haiten{5}
+  \begin{kaitou}
+    $\theta=60^\circ$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon $\triangle\mathrm{ABC}$ で、次の値を求めよ。
+\begin{shoumon}
+  \item $a=6$、$A=45^\circ$、$B=60^\circ$ のとき、$b$ \haiten{6}
+  \begin{kaitou}
+    $b=\dfrac{6\sin60^\circ}{\sin45^\circ}=3\sqrt{6}$
+  \end{kaitou}
+  \item $b=5$、$c=8$、$A=60^\circ$ のとき、$a$ \haiten{6}
+  \begin{kaitou}
+    $a^2=5^2+8^2-2\cdot5\cdot8\cos60^\circ=49$ より $a=7$
+  \end{kaitou}
+  \item $a=7$、$b=5$、$c=3$ のとき、$A$ \haiten{6}
+  \begin{kaitou}
+    $\cos A=\dfrac{5^2+3^2-7^2}{2\cdot5\cdot3}=-\dfrac{1}{2}$ より $A=120^\circ$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon $\mathrm{AB}=5$、$\mathrm{BC}=6$、$\mathrm{CA}=7$ である $\triangle\mathrm{ABC}$ について、次の値を求めよ。
+\begin{shoumon}
+  \item $\cos B$ \haiten{5}
+  \begin{kaitou}
+    $\cos B=\dfrac{5^2+6^2-7^2}{2\cdot5\cdot6}=\dfrac{1}{5}$
+  \end{kaitou}
+  \item 面積 $S$ \haiten{5}
+  \begin{kaitou}
+    $\sin B=\dfrac{2\sqrt{6}}{5}$ より $S=\dfrac{1}{2}\cdot5\cdot6\cdot\dfrac{2\sqrt{6}}{5}=6\sqrt{6}$
+  \end{kaitou}
+  \item 内接円の半径 $r$ \haiten{6}
+  \begin{kaitou}
+    $S=\dfrac{1}{2}r(5+6+7)$ より $r=\dfrac{2\sqrt{6}}{3}$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 次の図のように、四角形ABCDが円に内接し、$\mathrm{AB}=8$、$\mathrm{BC}=5$、$\mathrm{CD}=3$、$\angle\mathrm{B}=60^\circ$ である。次のものを求めよ。
+\begin{center}
+  % 図（「図・グラフ」ボタンで直せます）: {"k":"circle","o":"","on":"A=150°, B=313.6°, C=30°, D=73.6°","lines":"AB, BC, CD, DA, AC","text":"AB=8, BC=5, CD=3, ∠ABC=60°","w":"4"}
+  \begin{tikzpicture}
+    \draw[thick] (2,2) circle[radius=2];
+    \draw (0.268,3) -- (3.379,0.552);
+    \draw (3.379,0.552) -- (3.732,3);
+    \draw (3.732,3) -- (2.565,3.919);
+    \draw (2.565,3.919) -- (0.268,3);
+    \draw (0.268,3) -- (3.732,3);
+    \draw (3.439,0.967) arc[start angle=441.8, end angle=501.8, radius=0.42];
+    \node[anchor=330, inner sep=2.5pt] at (0.268,3) {$\mathrm{A}$};
+    \node[anchor=135, inner sep=2.5pt] at (3.379,0.552) {$\mathrm{B}$};
+    \node[anchor=210, inner sep=2.5pt] at (3.732,3) {$\mathrm{C}$};
+    \node[anchor=255, inner sep=2.5pt] at (2.565,3.919) {$\mathrm{D}$};
+    \node[anchor=52, inner sep=2.5pt] at (1.824,1.776) {$8$};
+    \node[anchor=172, inner sep=2.5pt] at (3.556,1.776) {$5$};
+    \node[anchor=52, inner sep=2.5pt] at (3.148,3.459) {$3$};
+    \node[anchor=292, inner sep=1.5pt, font=\small] at (3.201,0.997) {$60^{\circ}$};
+  \end{tikzpicture}
+\end{center}
+\begin{shoumon}
+  \item ACの長さ\haiten{5}
+  \begin{kaitou}
+    $\mathrm{AC}^2=8^2+5^2-2\cdot8\cdot5\cos60^\circ=49$ より $\mathrm{AC}=7$
+  \end{kaitou}
+  \item ADの長さ\haiten{5}
+  \begin{kaitou}
+    $D=120^\circ$。$\mathrm{AD}=x$ とすると $x^2+3x-40=0$、$x>0$ より $\mathrm{AD}=5$
+  \end{kaitou}
+  \item 四角形ABCDの面積\haiten{5}
+  \begin{kaitou}
+    $\dfrac{1}{2}\cdot8\cdot5\sin60^\circ+\dfrac{1}{2}\cdot3\cdot5\sin120^\circ=\dfrac{55\sqrt{3}}{4}$
+  \end{kaitou}
+\end{shoumon}
+
+\daimon 地点Pから木の先端を見上げた角は $30^\circ$ で、木に向かって水平に10 m 近づいた地点Qからは $45^\circ$ であった。目の高さを考えないものとして、木の高さを求めよ。\haiten{7}
+\begin{kaitou}
+  高さを $h$ m とすると $\sqrt{3}h-h=10$ より $h=\dfrac{10}{\sqrt{3}-1}=5(\sqrt{3}+1)$（m）
+\end{kaitou}
+
+\end{document}

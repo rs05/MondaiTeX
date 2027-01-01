@@ -30,7 +30,7 @@ const FIELDS = {
     [ADD], [[LINES[0], LINES[1], { ...LINES[2], examples: [...LINES[2].examples, '外接円'] }]], [TEXT],
   ],
   circle: [
-    [['shape', '形', { options: ROUNDS }], ['o', '中心', { size: 3 }], ['r', '半径', { size: 4, when: ['円'] }], ['angle', '中心角', { size: 4, after: '°', when: ['おうぎ形'] }], ['names', '弧の両端', { size: 4, when: ['おうぎ形'] }], W],
+    [['shape', '形', { options: ROUNDS }], ['o', '中心', { size: 3, hint: 'なし' }], ['r', '半径', { size: 4, when: ['円'] }], ['angle', '中心角', { size: 4, after: '°', when: ['おうぎ形'] }], ['names', '弧の両端', { size: 4, when: ['おうぎ形'] }], W],
     [['on', '円周上の点', { wide: true, when: ['円'], note: '右を0°として、左回りの角で書きます（例: A=90°）' }]],
     [[ADD[0], ADD[1], { ...ADD[2], hint: '例: P=(5, 0)', examples: ['P=(2, 0)', ...ADD[2].examples] }]], [[LINES[0], LINES[1], { ...LINES[2], examples: [...LINES[2].examples, 'Aの接線'] }]], [TEXT],
   ],
