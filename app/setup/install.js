@@ -151,19 +151,21 @@ async function smokeTest() {
       && await run(path.join(TEXBIN, 'dvipdfmx.exe'), ['-q', `${job}.dvi`], opt) === 0
       && exists(path.join(dir, `${job}.pdf`));
   };
-  const failed = [];
+  const again = [];
   await Promise.all(Array.from({ length: Math.min(4, os.cpus().length) }, async () => {
-    while (jobs.length && !failed.length) {
+    while (jobs.length) {
       const j = jobs.shift();
-      if (!(await make(j))) failed.push(j.job);
+      if (!(await make(j))) again.push(j);
     }
   }));
-  // 並べて進めると記録が入り混じるので、組めなかったものの記録を最後にまとめて書く
-  for (const job of failed) {
-    const log = path.join(dir, `${job}.log`);
-    fs.appendFileSync(path.join(LOGS, 'smoke.log'), `\n=== 組めなかったもの: ${job}\n${exists(log) ? fs.readFileSync(log, 'utf8') : ''}`);
+  // 導入してすぐは、同じ字形を2つの組版が同時に作ろうとして、片方が失敗することがある。1つずつやり直す
+  for (const j of again) {
+    if (await make(j)) continue;
+    const log = path.join(dir, `${j.job}.log`); // 並べて進めると記録が入り混じるので、最後にまとめて書く
+    fs.appendFileSync(path.join(LOGS, 'smoke.log'), `\n=== 組めなかったもの: ${j.job}\n${exists(log) ? fs.readFileSync(log, 'utf8') : ''}`);
+    return false;
   }
-  return !failed.length;
+  return true;
 }
 
 const updating = process.argv.includes('--update'); // update.js から呼ばれたとき
