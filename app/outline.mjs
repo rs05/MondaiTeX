@@ -131,6 +131,7 @@ export function outline(src) {
     });
     d.own = sum(d.points);
     d.total = d.own + d.items.reduce((s, it) => s + it.own, 0);
+    d.block = (text) => blockOf(text, code, d); // すぐ上のコメントを含み、うしろの空行や改ページを含まない範囲
   }
   return out;
 }

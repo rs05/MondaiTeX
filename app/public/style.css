@@ -107,6 +107,29 @@ dialog small { color: #51606e; }
 #ptbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
 #ptsum { font-size: 18px; }
 .bad { color: #b3261e; }
+.headline { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.headline h2 { margin: 0; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.bar label { margin-right: auto; }
+#st { width: min(1040px, 96vw); }
+#stbody { display: flex; gap: 16px; height: min(62vh, 620px); }
+#stleft { flex: 0 0 290px; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+#sttags { display: flex; flex-wrap: wrap; gap: 4px; max-height: 92px; overflow: auto; }
+#sttags:empty { display: none; }
+#sttags button { padding: 0 8px; font-size: 12px; border-radius: 12px; }
+#stlist { flex: 1; min-height: 0; margin: 0; padding: 0; overflow: auto; list-style: none; }
+#stlist button { width: 100%; border: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+#stlist small { display: block; }
+#stlist button[aria-pressed="true"], #sttags button[aria-pressed="true"] { background: #dce9f6; }
+#stnone { flex: 20; margin: 0; color: #51606e; }
+#stright { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#stright h3 { margin: 0; font-size: 16px; }
+#stinfo { margin: 2px 0 8px; color: #51606e; font-size: 13px; }
+#stview { flex: 1; min-height: 0; overflow: auto; border: 1px solid #cfd6dd; background: #fff; padding: 6px; }
+#stview canvas { max-width: 100%; }
+#ss { width: min(520px, 92vw); }
+#ss label { display: block; margin-top: 10px; }
+#ss p { margin: 6px 0 0; white-space: pre-line; }
 #pr { width: min(600px, 94vw); }
 #pr label input { margin-right: 6px; }
 #pr .rows small { overflow-wrap: anywhere; }

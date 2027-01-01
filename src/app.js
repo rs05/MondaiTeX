@@ -16,9 +16,9 @@ import { library } from './library.js';
 import { settings } from './settings.js';
 import { points } from './points.js';
 import { printing } from './print.js';
-import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { bytes, openPdf } from './pdfview.js';
+import { stock } from './stock.js';
 
-pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.mjs';
 const DELAY = 800;
 
 let current = null; // { name, rev }
@@ -147,7 +147,7 @@ const update = guard(async () => {
   const r = await api('POST', 'compile', { name: doc.name, source: text(), variant });
   if (r.superseded || seq !== compileSeq || doc !== current) return;
   showErrors(r.errors, r.warnings);
-  if (r.pdf) await showPdf(Uint8Array.from(atob(r.pdf), (c) => c.charCodeAt(0)), seq, r.sync);
+  if (r.pdf) await showPdf(bytes(r.pdf), seq, r.sync);
   $('preview').classList.toggle('stale', !r.pdf);
   if (seq !== compileSeq) return;
   if (saveError) status(saveError.message, true);
@@ -205,7 +205,7 @@ async function draw(seq = null) {
   const { data, sync } = latest;
   const mine = ++drawing;
   const box = $('preview');
-  const task = pdfjs.getDocument({ data: data.slice(), isEvalSupported: false, cMapUrl: '/cmaps/', cMapPacked: true });
+  const task = openPdf(data.slice());
   const pdf = await task.promise;
   try {
     const ratio = window.devicePixelRatio || 1;
@@ -411,8 +411,16 @@ const pointsPanel = points({
   },
 });
 
+// ---- 窓から原稿に入れるもの ----
+const selection = () => { const { from, to } = view.state.selection.main; return { from, to }; };
+function insertPlan({ changes, line }) {
+  edit(changes);
+  if (line) goLine(line);
+}
+stock({ current: () => current, text, selection, insert: insertPlan, refreshTrash: () => refreshTrash() });
+
 // ---- 教材 ----
-const { refresh: refreshList, mark: markCurrent } = library({
+const { refresh: refreshList, mark: markCurrent, countTrash: refreshTrash } = library({
   current: () => current, open, newDoc, showHistory, exclusive, closeDoc,
 });
 function toggleList(on) {

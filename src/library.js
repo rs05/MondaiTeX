@@ -121,6 +121,7 @@ export function library(app) {
         $('tr').close();
         await refresh();
         if (t.kind === 'doc') await app.open(r.name);
+        if (t.kind === 'stock') return status(`「${r.name}」をストックに戻しました。`);
         status(r.name === t.name ? `「${r.name}」を元に戻しました。` : `同じ名前の教材があるので、「${r.name}」として戻しました。`);
       }),
       button('完全に消す', async () => {
@@ -141,5 +142,5 @@ export function library(app) {
     await showTrash();
   });
 
-  return { refresh, mark };
+  return { refresh, mark, countTrash };
 }

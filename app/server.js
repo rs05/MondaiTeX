@@ -13,8 +13,10 @@ const { decodeText, LABELS } = require('./encoding.js');
 const { readSync } = require('./synctex.js');
 const { keepVersion, listVersions, readVersion } = require('./history.js');
 const { readLayout, writeLayout, renameLayout } = require('./layouts.js');
-const { toTrash, listTrash, readInfo, fromTrash, eraseTrash, moveHistory } = require('./trash.js');
+const { newId, toTrash, listTrash, readInfo, fromTrash, eraseTrash, moveHistory } = require('./trash.js');
 const { search } = require('./search.js');
+const { listStock, saveStock, fileOf } = require('./stockfiles.js');
+const { stockPage } = require('./stock.mjs');
 const { readSettings, writeSettings } = require('./settings.js');
 const { shortcutState, makeShortcut } = require('./shortcut.js');
 const { sources, prepareImages, storeImage } = require('./images.js');
@@ -182,10 +184,29 @@ async function trashDoc(name) {
   const layout = await readLayout(LAYOUTS, name);
   return { id: await toTrash(DOCS, file, { kind: 'doc', name, layout }).catch((e) => { throw inUse(e); }) };
 }
+// ---- 問題のストック ----
+async function keepStock(body, id) {
+  const item = await saveStock(DOCS, body, id, newId).catch((e) => { throw e.code === 'ENOENT' ? new HttpError(404, 'その問題は見つかりません。') : inUse(e); });
+  if (!item) throw new HttpError(400, 'ストックに入れる中身がありません。');
+  return item;
+}
+async function trashStock(id) {
+  const item = (await listStock(DOCS)).find((s) => s.id === id);
+  if (!item) throw new HttpError(404, 'その問題は見つかりません。');
+  return { id: await toTrash(DOCS, fileOf(DOCS, id), { kind: 'stock', name: item.title || '（題名なし）' }).catch((e) => { throw inUse(e); }) };
+}
+async function restoreStock(info) {
+  const file = fileOf(DOCS, path.basename(info.file, '.tex'));
+  if (!file) throw new HttpError(404, 'ゴミ箱に見つかりません。');
+  await fromTrash(DOCS, info, file).catch((e) => { throw e.code === 'EEXIST' ? new HttpError(409, '同じ問題がすでにストックにあります。') : inUse(e); });
+  return { name: info.name };
+}
+
 // 元の名前が使われていれば「名前 (2)」のようにして戻す。
 async function restoreTrash(id) {
   const info = await readInfo(DOCS, id);
   if (!info) throw new HttpError(404, 'ゴミ箱に見つかりません。');
+  if (info.kind === 'stock') return restoreStock(info);
   for (let i = 1; i < 100; i++) {
     const name = i === 1 ? info.name : `${info.name.slice(0, 74)} (${i})`;
     try {
@@ -218,27 +239,31 @@ async function version(name, id) {
 }
 
 // ---- 組版 ----
-// 常に1件ずつ。プレビューの依頼は最新の1件だけを待たせ、古いものは捨てる。
+// 常に1件ずつ。編集中のプレビュー（preview）と、窓の中の見本（aside）は、それぞれ最新の1件だけを待たせ、古いものは捨てる。
 let busy = false;
-let waitingPreview = null;
+const waiting = { preview: null, aside: null };
 const waitingPrint = [];
 let child = null;
 
 function enqueue(kind, job) {
   return new Promise((resolve, reject) => {
     const item = { job, resolve, reject };
-    if (kind === 'preview') {
-      if (waitingPreview) waitingPreview.resolve({ superseded: true });
-      waitingPreview = item;
-    } else waitingPrint.push(item);
+    if (kind === 'print') waitingPrint.push(item);
+    else {
+      if (waiting[kind]) waiting[kind].resolve({ superseded: true });
+      waiting[kind] = item;
+    }
     pump();
   });
 }
 async function pump() {
   if (busy) return;
-  const item = waitingPrint.shift() || waitingPreview;
+  const next = () => {
+    for (const kind of ['aside', 'preview']) if (waiting[kind]) { const item = waiting[kind]; waiting[kind] = null; return item; }
+    return null;
+  };
+  const item = waitingPrint.shift() || next();
   if (!item) return;
-  if (item === waitingPreview) waitingPreview = null;
   busy = true;
   try { item.resolve(await item.job()); } catch (e) { item.reject(e); } finally { busy = false; pump(); }
 }
@@ -268,8 +293,8 @@ function extractSize(file) {
   });
 }
 
-// full でなければ1回だけ組み、配点の合計や相互参照（.aux）が変わったときだけもう1回組む。
-async function compile({ name, source, variant, full }) {
+// once なら1回だけ（窓の中の見本）。full でなければ1回だけ組み、配点の合計や相互参照（.aux）が変わったときだけもう1回組む。
+async function compile({ name, source, variant, full, once = false }) {
   const started = Date.now();
   const deadline = started + LIMIT_MS;
   // 教材と版ごとに分けて、前回の .aux（配点の合計など）を次のプレビューで使う。
@@ -294,7 +319,7 @@ async function compile({ name, source, variant, full }) {
   for (let i = 0; i < 2 && !timedOut; i++) {
     const before = await aux();
     ({ timedOut } = await tex(`${engine}.exe`, args, dir, deadline));
-    if (!full && before === await aux()) break;
+    if (once || (!full && before === await aux())) break;
   }
   const log = await fsp.readFile(at('job.log'), 'utf8').catch(() => '');
   const errors = parseLog(log, files, (f) => fs.existsSync(path.join(DOCS, f)));
@@ -324,6 +349,14 @@ async function compile({ name, source, variant, full }) {
     if (ban === 'kaitou') warnings.push(...made.warnings);
   }
   return { pdf, sync, errors, warnings, ms: Date.now() - started };
+}
+
+// 窓の中に出す見本。編集中の教材とは別に組み、保存もしない
+async function aside({ stock, source, variant }) {
+  const src = stock && typeof stock.body === 'string' ? stockPage({ body: stock.body, preamble: String(stock.preamble || '') }) : source;
+  if (!['mondai', 'kaitou'].includes(variant) || typeof src !== 'string') throw new HttpError(400, '依頼の形式が正しくありません。');
+  const r = await enqueue('aside', () => compile({ name: '\0aside', source: src, variant, full: false, once: true }));
+  return r.superseded ? r : { pdf: r.pdf && r.pdf.toString('base64'), errors: r.errors, ms: r.ms };
 }
 
 async function preview(body) {
@@ -423,8 +456,14 @@ async function api(req, route, query) {
   if (key === 'POST shortcut') return addShortcut();
   if (key === 'POST images') return addImage(req, query.get('name'));
   if (key === 'POST compile') return preview(await readBody(req));
+  if (key === 'POST aside') return aside(await readBody(req));
+  if (key === 'GET stock') return listStock(DOCS);
+  if (key === 'POST stock') return keepStock(await readBody(req));
   if (key === 'POST print') return print(await readBody(req));
   if (key === 'POST quit') { setTimeout(shutdown, 100); return { ok: true }; }
+  const k = /^stock\/([\w-]+)$/.exec(route);
+  if (k && req.method === 'PUT') return keepStock(await readBody(req), k[1]);
+  if (k && req.method === 'DELETE') return trashStock(k[1]);
   const t = /^trash\/([\w-]+)$/.exec(route);
   if (t && req.method === 'POST') return restoreTrash(t[1]);
   if (t && req.method === 'DELETE' && await eraseTrash(DOCS, t[1])) return { ok: true };

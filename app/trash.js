@@ -78,4 +78,4 @@ async function eraseTrash(docs, id) {
   await fsp.rm(dirOf(docs, id), { recursive: true, force: true });
   return true;
 }
-module.exports = { toTrash, listTrash, readInfo, fromTrash, eraseTrash, moveHistory };
+module.exports = { newId, toTrash, listTrash, readInfo, fromTrash, eraseTrash, moveHistory };

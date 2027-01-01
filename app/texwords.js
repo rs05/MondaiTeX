@@ -29,7 +29,7 @@ equation displaymath math eqnarray eqnarray* quote quotation verbatim picture do
 
 // パッケージごとの命令と環境。package は \usepackage に書く名前
 const PACKAGES = {
-  mondaitex: [words('daimon haiten haitengoukei kotae kaitouran kaitouwaku kimeiran midashi'), words('kaitou shoumon')],
+  mondaitex: [words('daimon haiten haitengoukei kotae kaitouran kaitouwaku kaitouyoushi kimeiran midashi'), words('kaitou shoumon')],
   amsmath: [words('dfrac tfrac cfrac dbinom tbinom text intertext tag eqref iint iiint implies impliedby boldsymbol overset underset substack DeclareMathOperator operatorname xrightarrow xleftarrow dotsc dotsb lvert rvert lVert rVert'),
     words('align align* gather gather* multline multline* alignat alignat* flalign flalign* split aligned gathered alignedat cases matrix pmatrix bmatrix vmatrix Vmatrix Bmatrix smallmatrix equation* subequations')],
   amssymb: [words('leqq geqq leqslant geqslant because therefore fallingdotseq risingdotseq backsim varnothing mathbb mathfrak square blacksquare blacktriangle lozenge bigstar nmid nparallel measuredangle complement ltimes rtimes'), []],

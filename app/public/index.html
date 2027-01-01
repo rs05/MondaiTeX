@@ -38,7 +38,7 @@
     <button id="trash" title="消した教材を見る・元に戻す">ゴミ箱</button>
   </nav>
   <div id="work" data-mode="side">
-  <section id="left"><div id="tools"><span id="buttons"></span><span id="ownbuttons"></span><button id="points" title="配点の合計を見る。配点と、大問の順番・番号を直す">大問と配点</button><button id="image" title="画像を選んで入れる（貼り付けやドラッグでも入ります）">画像</button><input id="imagefile" type="file" accept="image/png,image/jpeg,image/webp,.pdf" multiple hidden><div class="seg" role="group" aria-label="原稿の文字の大きさ"><button id="smaller" title="原稿の文字を小さくする">文字−</button><button id="larger" title="原稿の文字を大きくする">文字＋</button></div><button id="locate" title="カーソルのある行をPDFで示す（F8）。PDFをダブルクリックすると、その行へ移ります">PDFの位置へ</button></div><div id="editor"></div><ul id="errors" hidden></ul></section>
+  <section id="left"><div id="tools"><span id="buttons"></span><span id="ownbuttons"></span><button id="points" title="配点の合計を見る。配点と、大問の順番・番号を直す">大問と配点</button><button id="stock" title="問題のストック。大問を部品として取っておき、ほかの教材に入れる">ストック</button><button id="image" title="画像を選んで入れる（貼り付けやドラッグでも入ります）">画像</button><input id="imagefile" type="file" accept="image/png,image/jpeg,image/webp,.pdf" multiple hidden><div class="seg" role="group" aria-label="原稿の文字の大きさ"><button id="smaller" title="原稿の文字を小さくする">文字−</button><button id="larger" title="原稿の文字を大きくする">文字＋</button></div><button id="locate" title="カーソルのある行をPDFで示す（F8）。PDFをダブルクリックすると、その行へ移ります">PDFの位置へ</button></div><div id="editor"></div><ul id="errors" hidden></ul></section>
   <div id="split" role="separator" tabindex="0" aria-label="編集とPDFの境目" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" title="ドラッグで割合を変える。ダブルクリックで元の割合に戻す"></div>
   <section id="preview" aria-label="プレビュー" tabindex="0"></section>
   </div>
@@ -83,6 +83,37 @@
     <label id="ptnumber">大問の番号の始まり <input id="ptfirst" type="text" inputmode="numeric" maxlength="2"></label>
   </div>
   <menu><button id="ptclose" class="primary">閉じる</button></menu>
+</dialog>
+<dialog id="st" aria-labelledby="sthead">
+  <div class="headline"><h2 id="sthead">問題のストック</h2><button id="stadd">カーソルのある大問をストックに入れる</button></div>
+  <div id="stbody">
+    <div id="stleft">
+      <input id="stsearch" type="search" placeholder="言葉で探す（題名・本文・タグ）" aria-label="ストックを言葉で探す">
+      <select id="stunit" aria-label="単元"></select>
+      <div id="sttags" role="group" aria-label="タグ"></div>
+      <ul id="stlist"></ul>
+      <p id="stnone"></p>
+    </div>
+    <div id="stright">
+      <h3 id="sttitle"></h3>
+      <p id="stinfo"></p>
+      <div id="stview" tabindex="0" aria-label="問題の見本"></div>
+      <div class="bar"><label><input id="stkaitou" type="checkbox"> 解答も見る</label><button id="stedit">題名・単元・タグを直す</button><button id="sttrash">ゴミ箱に入れる</button><button id="stinsert" class="primary" title="カーソルのある大問のうしろに入れる。大問の外なら、本文の最後">この教材に入れる</button></div>
+    </div>
+  </div>
+  <menu><button id="stclose">閉じる</button></menu>
+</dialog>
+<dialog id="ss">
+  <form method="dialog">
+    <h2 id="sstitle"></h2>
+    <p id="ssnote"></p>
+    <label>題名 <input id="ssname" class="wide" required maxlength="80" autocomplete="off"></label>
+    <label>単元 <input id="ssunit" class="wide" list="ssunits" maxlength="80" autocomplete="off" placeholder="例: 数学I 2次関数"></label><datalist id="ssunits"></datalist>
+    <label>タグ <input id="sstags" class="wide" maxlength="120" autocomplete="off" placeholder="例: 基本、グラフ（読点か空白で区切る）"></label>
+    <p id="sstagline"><small>使っているタグ: <span id="sstagset"></span></small></p>
+    <p id="sserr" class="err" role="alert"></p>
+    <menu><button value="cancel" formnovalidate>やめる</button><button value="ok" class="primary">保存する</button></menu>
+  </form>
 </dialog>
 <dialog id="pr" aria-labelledby="prtitle">
   <h2 id="prtitle">印刷用PDFを作る</h2>

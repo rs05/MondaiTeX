@@ -2,11 +2,10 @@
 import { apply, handNumbers, handPoints, leaves, outline, renumber, setFirst, setPoints, snippetOf, swapDaimon, toDaimon } from '../app/outline.mjs';
 import { frameOf, setFrame, WIDTHS } from '../app/sheet.mjs';
 import { hasPackage } from './insert.mjs';
+import { readable } from './readable.mjs';
 import { $, button, el, guard } from './ui.js';
 
-const MATH = /\$([^$]*)\$/g;
-// 一覧に出す短い文。数式の記号を少しだけ読みやすくする
-const readable = (s) => s.replace(MATH, (all, m) => m).replace(/\\(?:displaystyle|dfrac|frac|mathrm|left|right|,|;|!)/g, (c) => ({ '\\dfrac': '分数', '\\frac': '分数' }[c] || '')).replace(/\{(.?)\}/gu, '$1').replace(/\s+/g, ' ').slice(0, 70) || '（問題文なし）';
+const short = (s) => readable(s) || '（問題文なし）';
 
 // app: { text(), edit(changes), goLine(n), total(), setTotal(n) }
 export function points(app) {
@@ -76,11 +75,11 @@ export function points(app) {
       const down = button('↓', () => change(swapDaimon(src, o, i)), `${name}を下へ`);
       up.disabled = !i || !swapDaimon(src, o, i - 1);
       down.disabled = !swapDaimon(src, o, i);
-      const head = el('li', { className: 'big' }, jump(name, d, d.number === null ? '' : readable(snippetOf(src, d))),
+      const head = el('li', { className: 'big' }, jump(name, d, d.number === null ? '' : short(snippetOf(src, d))),
         d.items.length ? el('span', { className: 'pts', textContent: `計 ${d.total}点` }) : null, ...(d.items.length || d.number === null ? [] : [frameBox(d, name), pointBox(d, name)]), up, down);
       head.classList.toggle('none', some && !d.items.length && !d.own);
       rows.push(head, ...d.items.map((it) => {
-        const li = el('li', {}, jump(it.label, it, readable(snippetOf(src, it))), ...(it.parts ? [el('span', { className: 'pts', textContent: `計 ${it.total}点` })] : [frameBox(it, `${name} ${it.label}`), pointBox(it, `${name} ${it.label}`)]));
+        const li = el('li', {}, jump(it.label, it, short(snippetOf(src, it))), ...(it.parts ? [el('span', { className: 'pts', textContent: `計 ${it.total}点` })] : [frameBox(it, `${name} ${it.label}`), pointBox(it, `${name} ${it.label}`)]));
         li.style.paddingLeft = `${it.level * 1.6}em`;
         li.classList.toggle('none', some && !it.parts && !it.own);
         return li;
