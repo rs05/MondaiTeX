@@ -9,6 +9,7 @@ const HINTS = [
   [/Environment (\S+) undefined/, (_, m) => `環境 ${m[1]} は定義されていません。つづりを確かめてください。`],
   [/\\begin\{(.+?)\}(?: on input line (\d+))? ended by \\end\{(.+?)\}/, (_, m) => `\\begin{${m[1]}}${m[2] ? `（${m[2]}行目）` : ''}に対応する \\end がありません（\\end{${m[3]}} が来ました）。`],
   [/File [`'](.+?)' not found/, (_, m) => `ファイル ${m[1]} が見つかりません。`],
+  [/^Cannot determine size of graphic in (.+?) \(/, (_, m) => `画像 ${m[1].replace(/\.xbb$/, '')} の大きさを読み取れません。documents フォルダにあるか、\\usepackage[dvips]{graphicx} のような古い指定がないか確かめてください。`],
   [/^Misplaced alignment tab|^Extra alignment tab/, () => '表や行列の & の数か位置が合っていません。'],
   [/^Double (superscript|subscript)/, () => '上付き（^）か下付き（_）が2つ続いています。{ } でまとめてください。'],
   [/^Emergency stop|no legal \\end found/, () => '文書の終わりまで読めませんでした。\\end{document} があるか確かめてください。'],
@@ -22,6 +23,7 @@ function parseLog(log) {
     if (!m) continue;
     const raw = m[3].replace(/^(?:LaTeX|Package \S+) Error: /, '');
     if (/^ ?==> Fatal error/.test(raw)) continue;
+    if (/^Cannot run pipe command/.test(raw)) continue; // 直後に画像のエラーが続く
     // エラーの直後の「l.12 …\foo」の行。最後の命令が原因の語になる。
     const ctx = lines.slice(i + 1, i + 12).find((l) => /^l\.\d+ /.test(l)) || '';
     const at = /^l\.(\d+) (.*)$/.exec(ctx);

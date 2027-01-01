@@ -164,6 +164,8 @@ async function open(name) {
   current = { name: d.name, rev: d.rev };
   view.setState(EditorState.create({ doc: d.source, extensions }));
   dirty = false;
+  $('notice').hidden = !d.converted;
+  if (d.converted) $('notice').textContent = `${d.converted.from} のファイルだったので UTF-8 に変換しました。元のファイルは「${d.converted.backup}」として documents フォルダに残してあります。`;
   $('docs').value = name;
   $('preview').replaceChildren();
   $('preview').scrollTo(0, 0);

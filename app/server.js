@@ -5,9 +5,11 @@ const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { spawn } = require('node:child_process');
+const { spawn, execFile } = require('node:child_process');
 const { ROOT, TEXBIN, texEnv } = require('./setup/env.js');
 const { parseLog } = require('./texlog.js');
+const { decodeText, LABELS } = require('./encoding.js');
+const { prepareImages } = require('./images.js');
 
 const DOCS = path.join(ROOT, 'documents');
 const WORK = path.join(ROOT, 'work', 'compile');
@@ -34,12 +36,54 @@ function docPath(name, ext = '.tex') {
 const revOf = (s) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 16);
 
 async function readDoc(name) {
+  let buf;
   try {
-    return await fsp.readFile(docPath(name), 'utf8');
+    buf = await fsp.readFile(docPath(name));
   } catch (e) {
     if (e.code === 'ENOENT') throw new HttpError(404, 'その教材は見つかりません。');
     throw e;
   }
+  const r = decodeText(buf);
+  if (!r) throw new HttpError(422, `「${name}」は文字コードを判別できないので開いていません。ファイルは変更していません。メモ帳などで UTF-8 で保存し直してください。`);
+  return { ...r, buf };
+}
+
+async function writeDoc(name, text) {
+  const file = docPath(name);
+  const tmp = `${file}.saving`;
+  await fsp.writeFile(tmp, text);
+  await fsp.rename(tmp, file);
+}
+
+// 古い文字コードの教材は、元のファイルを別名で残してから UTF-8 に変換する。控えを残せなければ変換しない。
+async function keepOriginal(name, buf, label) {
+  for (let i = 1; i < 100; i++) {
+    const file = docPath(name, `.tex.${label}${i > 1 ? `-${i}` : ''}.bak`);
+    try {
+      await fsp.writeFile(file, buf, { flag: 'wx' });
+    } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      if (!buf.equals(await fsp.readFile(file))) continue;
+    }
+    return path.basename(file);
+  }
+  throw new HttpError(409, '元のファイルの控えを作れないので、開いていません。');
+}
+
+const opening = new Map(); // 同じ教材を同時に変換しない
+function openDoc(name) {
+  const run = (opening.get(name) || Promise.resolve()).catch(() => {}).then(async () => {
+    const { text, encoding, buf } = await readDoc(name);
+    const out = { name, source: text, rev: revOf(text) };
+    if (encoding !== 'utf-8') {
+      const backup = await keepOriginal(name, buf, LABELS[encoding]);
+      await writeDoc(name, text);
+      out.converted = { from: LABELS[encoding], backup };
+    }
+    return out;
+  });
+  opening.set(name, run);
+  return run.finally(() => { if (opening.get(name) === run) opening.delete(name); });
 }
 
 async function listDocs() {
@@ -66,14 +110,12 @@ async function createDoc({ name, template }) {
 
 async function saveDoc(name, { source, rev }) {
   if (typeof source !== 'string') throw new HttpError(400, '内容がありません。');
-  const cur = revOf(await readDoc(name));
+  const disk = await readDoc(name);
+  const cur = revOf(disk.text);
   const next = revOf(source);
   if (cur === next) return { rev: next };
-  if (rev !== cur) throw new HttpError(409, 'この教材は別の画面か別のソフトで変更されています。上書きを避けるため保存していません。');
-  const file = docPath(name);
-  const tmp = `${file}.saving`;
-  await fsp.writeFile(tmp, source);
-  await fsp.rename(tmp, file);
+  if (rev !== cur || disk.encoding !== 'utf-8') throw new HttpError(409, 'この教材は別の画面か別のソフトで変更されています。上書きを避けるため保存していません。');
+  await writeDoc(name, source);
   return { rev: next };
 }
 
@@ -121,6 +163,13 @@ function killTree(p) {
     .on('error', () => p.kill());
 }
 
+function extractSize(file) {
+  return new Promise((resolve) => {
+    execFile(path.join(TEXBIN, 'extractbb.exe'), ['-q', '-x', '-O', file], { windowsHide: true, timeout: 10000, env: texEnv() },
+      (err, stdout) => resolve(!err && stdout.includes('%%BoundingBox') ? stdout : null));
+  });
+}
+
 // full でなければ1回だけ組み、配点の合計や相互参照（.aux）が変わったときだけもう1回組む。
 async function compile({ name, source, variant, full }) {
   const started = Date.now();
@@ -130,7 +179,8 @@ async function compile({ name, source, variant, full }) {
   await fsp.mkdir(dir, { recursive: true });
   const at = (f) => path.join(dir, f);
   await fsp.writeFile(at('source.tex'), source);
-  await fsp.writeFile(at('job.tex'), `\\def\\MondaiVariant{${variant}}\\input{source.tex}\n`);
+  await fsp.writeFile(at('job.tex'), `\\def\\MondaiVariant{${variant}}\\input{mondaitex-pre.tex}\\input{source.tex}\n`);
+  await prepareImages({ source, docs: DOCS, dir, extract: extractSize });
   for (const f of ['job.dvi', 'job.pdf', 'job.log']) await fsp.rm(at(f), { force: true });
 
   const args = ['-no-shell-escape', '-interaction=nonstopmode', '-file-line-error', '-kanji=utf8', 'job.tex'];
@@ -167,7 +217,7 @@ async function preview(body) {
 }
 
 async function print({ name }) {
-  const source = await readDoc(name);
+  const { text: source } = await readDoc(name);
   return enqueue('print', async () => {
     const files = [];
     const built = [];
@@ -214,7 +264,7 @@ async function api(req, route) {
   if (m) {
     let name;
     try { name = decodeURIComponent(m[1]); } catch { throw new HttpError(400, '名前が正しくありません。'); }
-    if (req.method === 'GET') { const source = await readDoc(name); return { name, source, rev: revOf(source) }; }
+    if (req.method === 'GET') return openDoc(name);
     if (req.method === 'PUT') return saveDoc(name, await readBody(req));
   }
   throw new HttpError(404, '見つかりません。');

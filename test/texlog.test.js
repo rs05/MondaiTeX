@@ -23,3 +23,8 @@ test('ほかのファイルで出たエラーには行番号を付けない', ()
   assert.equal(e[0].line, null);
 });
 test('エラーなし', () => assert.deepEqual(parseLog('This is e-upTeX\nOutput written on job.dvi (1 page).\n'), []));
+test('画像が見つからないときは1件にまとめる', () => {
+  const e = parseLog('./source.tex:5: Cannot run pipe command. Try --shell-escape\n./source.tex:5: LaTeX Error: Cannot determine size of graphic in zu.png.xbb (no BoundingBox).\n');
+  assert.equal(e.length, 1);
+  assert.match(e[0].message, /画像 zu\.png の/);
+});

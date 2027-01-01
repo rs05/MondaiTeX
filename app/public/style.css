@@ -17,6 +17,7 @@ button:disabled { opacity: .5; cursor: default; }
 #status.bad { color: #b3261e; }
 main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; }
 #left { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #fff; border-right: 1px solid #cfd6dd; }
+#notice { margin: 0; padding: 6px 12px; background: #fff7dc; border-bottom: 1px solid #e5d39a; }
 #editor { flex: 1; min-height: 0; }
 .cm-editor { height: 100%; font-size: 15px; }
 .cm-editor .cm-scroller { font-family: "BIZ UDGothic", "MS Gothic", Consolas, monospace; line-height: 1.6; }

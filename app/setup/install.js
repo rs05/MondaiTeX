@@ -174,7 +174,7 @@ async function smokeTest() {
     fs.copyFileSync(path.join(tpl, `${id}.tex`), path.join(dir, `${id}.tex`));
     for (const v of ['mondai', 'kaitou']) {
       const job = `${id}-${v}`;
-      fs.writeFileSync(path.join(dir, `${job}.tex`), `\\def\\MondaiVariant{${v}}\\input{${id}.tex}\n`);
+      fs.writeFileSync(path.join(dir, `${job}.tex`), `\\def\\MondaiVariant{${v}}\\input{mondaitex-pre.tex}\\input{${id}.tex}\n`);
       const a = await run(path.join(TEXBIN, 'uplatex.exe'), ['-no-shell-escape', '-interaction=nonstopmode', '-halt-on-error', '-kanji=utf8', `${job}.tex`], { log: 'smoke.log', env, cwd: dir });
       if (a !== 0) return false;
       const b = await run(path.join(TEXBIN, 'dvipdfmx.exe'), ['-q', `${job}.dvi`], { log: 'smoke.log', env, cwd: dir });

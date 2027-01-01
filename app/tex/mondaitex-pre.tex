@@ -1,0 +1,15 @@
+% 原稿の前に読み込む準備。原稿そのものは書き換えない。
+\makeatletter
+% 図（TikZ）とリンクも dvipdfmx 向けに出す。指定がないと、図がエラーなしで消える。
+\def\pgfsysdriver{pgfsys-dvipdfmx.def}
+\PassOptionsToPackage{dvipdfmx}{hyperref}
+% 画像の大きさは、アプリが「画像名.png.xbb」などに書いておいたものを読む。
+% 標準の「画像名.xbb」だと、zu.png と zu.jpg のように名前が同じ画像を区別できない。
+\def\mtx@rule#1#2{\@namedef{Gin@rule@#1}##1{{#2}{#1.xbb}{##1}}}
+\def\mtx@rules{%
+  \mtx@rule{.png}{bmp}\mtx@rule{.PNG}{bmp}%
+  \mtx@rule{.jpg}{bmp}\mtx@rule{.JPG}{bmp}%
+  \mtx@rule{.jpeg}{bmp}\mtx@rule{.JPEG}{bmp}%
+  \mtx@rule{.pdf}{pdf}\mtx@rule{.PDF}{pdf}}
+\AddToHook{file/dvipdfmx.def/after}{\mtx@rules}
+\makeatother
