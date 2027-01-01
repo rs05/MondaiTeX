@@ -4,23 +4,18 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
-const { spawn, spawnSync } = require('node:child_process');
+const { spawnSync } = require('node:child_process');
 const { ROOT, TEXLIVE, TEXBIN, texEnv, texInputs } = require('./env.js');
+const { SYS, TAR, LOGS, Stop, say, proxyEnv, curl, run } = require('./common.js');
 const { pickEngine, jobTex } = require('../engine.js');
 
-const SYS = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32');
-const CURL = path.join(SYS, 'curl.exe');
-const TAR = path.join(SYS, 'tar.exe');
 const WORK = path.join(ROOT, 'work', 'install');
-const LOGS = path.join(ROOT, 'logs');
 const MIRRORS = [
   'https://ftp.jaist.ac.jp/pub/CTAN/systems/texlive/tlnet',
   'https://ftp.yz.yamagata-u.ac.jp/pub/CTAN/systems/texlive/tlnet',
   'https://mirror.ctan.org/systems/texlive/tlnet',
 ];
 
-class Stop extends Error {}
-const say = (s) => console.log(s);
 const exists = (p) => fs.existsSync(p);
 
 function preflight() {
@@ -42,39 +37,6 @@ function preflight() {
     const s = fs.statfsSync(ROOT);
     if (s.bavail * s.bsize < 2 * 1024 ** 3) throw new Stop('空き容量が足りません。2GB以上空けてから、もう一度開いてください。');
   }
-}
-
-function proxyEnv() {
-  const f = path.join(ROOT, 'config', 'proxy.txt');
-  const url = exists(f) ? fs.readFileSync(f, 'utf8').replace(/^\uFEFF/, '').trim() : '';
-  return url ? { http_proxy: url, https_proxy: url, HTTPS_PROXY: url } : {};
-}
-
-function curl(args) {
-  return spawnSync(CURL, ['-fsSL', '--retry', '3', '--connect-timeout', '15', ...args], {
-    env: { ...process.env, ...proxyEnv() }, encoding: 'utf8', windowsHide: true,
-  });
-}
-
-// 出力は画面と logs の両方へ。
-function run(cmd, args, { log, env, cwd, onLine }) {
-  return new Promise((resolve, reject) => {
-    const out = fs.createWriteStream(path.join(LOGS, log), { flags: 'a' });
-    out.write(`\n=== ${new Date().toISOString()} ${path.basename(cmd)} ${args.join(' ')}\n`);
-    const p = spawn(cmd, args, { env, cwd, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
-    let buf = '';
-    const take = (d) => {
-      out.write(d);
-      buf += d;
-      const lines = buf.split(/\r?\n/);
-      buf = lines.pop();
-      if (onLine) lines.forEach(onLine);
-    };
-    p.stdout.on('data', take);
-    p.stderr.on('data', take);
-    p.on('error', (e) => { out.end(); reject(e); });
-    p.on('close', (code) => { out.end(); resolve(code); });
-  });
 }
 
 const progress = (line) => {
@@ -189,10 +151,12 @@ async function smokeTest() {
   return true;
 }
 
+const updating = process.argv.includes('--update'); // update.js から呼ばれたとき
+
 async function main() {
   fs.mkdirSync(LOGS, { recursive: true });
   for (const d of ['documents', 'config']) fs.mkdirSync(path.join(ROOT, d), { recursive: true });
-  say('\nMondaiTeX の導入\n');
+  if (!updating) say('\nMondaiTeX の導入\n');
   preflight();
   const t0 = Date.now();
 
@@ -205,13 +169,13 @@ async function main() {
   if (!baseReady() || missingPackages().length) {
     if (baseReady() && missingPackages().length <= 30) say('足りないパッケージを追加します。ふつうは1〜2分で終わります。この画面は閉じないでください。');
     else say('TeXをダウンロードします。回線によって10〜30分ほどかかります。この画面は閉じないでください。');
-    say('（途中で止まっても、もう一度 install.bat を開けば続きから進みます）\n');
+    if (!updating) say('（途中で止まっても、もう一度 install.bat を開けば続きから進みます）\n');
     const src = pickMirror();
     say(`配布サーバー: ${src.mirror}`);
     if (!baseReady()) await installBase(src);
     const need = missingPackages();
     if (need.length) {
-      say('日本語と数学のパッケージを入れています...');
+      say('パッケージを入れています...');
       const code = await tlmgr(['--repository', src.mirror, 'install', ...need]);
       say('');
       if (code !== 0 || missingPackages().length) throw new Stop('一部のパッケージを入れられませんでした。もう一度 install.bat を開くと続きから進みます。詳しい記録: logs\\tlmgr.log');
@@ -229,10 +193,10 @@ async function main() {
     if (!(await smokeTest())) throw new Stop('試しの組版に失敗しました。logs\\smoke.log を添えて相談してください。');
   }
   fs.rmSync(WORK, { recursive: true, force: true });
-  say(`\n完了しました（${Math.round((Date.now() - t0) / 1000)}秒）。次からは start.bat を開いてください。\n`);
+  if (!updating) say(`\n完了しました（${Math.round((Date.now() - t0) / 1000)}秒）。次からは start.bat を開いてください。\n`);
 }
 
 main().catch((e) => {
-  console.error(e instanceof Stop ? `\n${e.message}\n` : e);
+  console.error(e instanceof Stop ? `\n${updating ? e.message.replaceAll('install.bat', 'update.bat') : e.message}\n` : e);
   process.exitCode = 1;
 });

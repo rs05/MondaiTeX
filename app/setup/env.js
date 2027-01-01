@@ -1,6 +1,7 @@
 'use strict';
 const path = require('node:path');
-const ROOT = path.resolve(__dirname, '..', '..');
+// 更新が途中で止まったときは、控えに移した前の版の update.js が動く。その場合だけ場所を外から渡す。
+const ROOT = path.resolve(process.env.MONDAITEX_ROOT || path.join(__dirname, '..', '..'));
 const TEXLIVE = path.join(ROOT, 'texlive');
 const TEXBIN = path.join(TEXLIVE, 'bin', 'windows');
 

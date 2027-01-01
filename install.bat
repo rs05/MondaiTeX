@@ -10,6 +10,7 @@ set "NODE_NAME=node-%NODE_VER%-win-x64"
 set "SYS=%SystemRoot%\System32"
 set "MSG=app\setup\msg"
 
+if exist "work\update\swapping" (type "app\setup\msg\halfway.txt" 2>nul || echo The last update did not finish. Please open update.bat. & goto fail)
 if not exist "app\setup\install.js" (type "%MSG%\extract.txt" 2>nul || echo Please extract the whole zip first. & goto fail)
 if not exist "%SYS%\curl.exe" (type "%MSG%\oldwindows.txt" & goto fail)
 if not exist "%SYS%\tar.exe" (type "%MSG%\oldwindows.txt" & goto fail)

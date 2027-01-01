@@ -13,6 +13,8 @@ Windows 10/11（64ビット）用。管理者権限は不要で、PCの設定も
 
 作った教材と印刷用PDFは `documents\` に入ります。フォルダごと消すと教材も消えます。
 
+新しい版にするときは `update.bat` を開きます。教材と設定はそのままで、うまくいかなければ前の版に戻ります（[くわしく](docs/usage.md#新しい版にする)）。
+
 ## 教材の一覧と履歴
 
 左の一覧から、教材を探す・開く・新しく作る・複製することができます。一覧は「教材一覧」で出し入れできます。
@@ -56,6 +58,14 @@ PNG・JPEG・PDF が使えます。WebP などは自動で変換し、長い辺�
 テストは `npm test`。TeXに入れるパッケージは `app/setup/packages.txt` に書き、`install.bat` で入れます（試し組みは `app/templates/` と `app/setup/furui.tex`）。
 
 組版はふだん upLaTeX で、`jarticle` などアスキーのクラスの原稿だけ pLaTeX です（判定は `app/engine.js`）。先頭に `% !TEX program = platex` か `uplatex` と書けば、それに従います。
+
+### 新しい版を出す
+
+1. `app/VERSION` を上げ、`npm version 0.2.0 --no-git-tag-version` で `package.json` と `package-lock.json` も同じ番号にする（そろっていないと `npm test` が失敗する）
+2. コミットして、`v0.2.0` の形のタグをつける
+3. GitHub でそのタグのリリースを作る。ファイルの添付は要らない
+
+`update.bat` は、最新のリリース（プレリリースは除く）の「Source code (zip)」を取り込みます。入れ替えるファイルの一覧は `app/setup/swap.js` にあり、ルートに配布用のファイルを足すときはここにも書きます。
 
 ## ライセンス
 
