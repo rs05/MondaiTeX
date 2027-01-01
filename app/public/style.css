@@ -24,7 +24,10 @@ main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; }
 #errors { margin: 0; padding: 6px 0; max-height: 30%; overflow: auto; list-style: none; border-top: 1px solid #e0b4b0; background: #fdf3f2; }
 #errors button { width: 100%; text-align: left; white-space: normal; border: 0; background: none; color: #8c1d18; }
 #errors button:hover { background: #f8dfdd; }
-#preview { min-width: 0; overflow: auto; padding: 16px; }
+#tools { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 8px; border-bottom: 1px solid #cfd6dd; }
+#tools button { padding: 2px 8px; font-size: 13px; }
+.mark { position: absolute; border: 2px solid #e07b00; background: #ffb84d33; border-radius: 3px; pointer-events: none; }
+#preview { position: relative; min-width: 0; overflow: auto; padding: 16px; }
 #preview canvas { display: block; margin: 0 auto 16px; background: #fff; box-shadow: 0 1px 4px #0003; }
 #preview.stale canvas { opacity: .55; }
 dialog { border: 1px solid #b3bdc7; border-radius: 6px; padding: 20px 24px; min-width: 380px; }

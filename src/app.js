@@ -6,6 +6,7 @@ import { StreamLanguage } from '@codemirror/language';
 import { lintGutter, setDiagnostics } from '@codemirror/lint';
 import { stex } from '@codemirror/legacy-modes/mode/stex';
 import { planInsert } from './insert.mjs';
+import { lineAt, placeOf, refineLine, textAt } from './sync.mjs';
 import { prepareImage } from './image.js';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 
@@ -45,7 +46,7 @@ const guard = (f) => async (...a) => { try { await f(...a); } catch (e) { status
 
 // ---- エディタ ----
 const extensions = [
-  basicSetup, keymap.of([indentWithTab]), StreamLanguage.define(stex), lintGutter(), EditorView.lineWrapping,
+  basicSetup, keymap.of([indentWithTab, { key: 'F8', run: () => { showInPdf(); return true; } }]), StreamLanguage.define(stex), lintGutter(), EditorView.lineWrapping,
   EditorView.updateListener.of((u) => {
     if (!u.docChanged) return;
     dirty = true;
@@ -136,7 +137,7 @@ const update = guard(async () => {
   const r = await api('POST', 'compile', { name: doc.name, source: text(), variant });
   if (r.superseded || seq !== compileSeq || doc !== current) return;
   showErrors(r.errors);
-  if (r.pdf) await showPdf(Uint8Array.from(atob(r.pdf), (c) => c.charCodeAt(0)), seq);
+  if (r.pdf) await showPdf(Uint8Array.from(atob(r.pdf), (c) => c.charCodeAt(0)), seq, r.sync);
   $('preview').classList.toggle('stale', !r.pdf);
   if (seq !== compileSeq) return;
   if (saveError) status(saveError.message, true);
@@ -168,17 +169,24 @@ function showErrors(errors) {
 }
 
 // ---- プレビュー。全ページを裏で描き終えてから差し替え、スクロール位置を保つ ----
-async function showPdf(data, seq) {
+let shown = { sync: [], widths: [], texts: [] }; // いま右に出ているPDFの、行との対応・ページの幅（pt）・文字の場所
+async function showPdf(data, seq, sync) {
   const box = $('preview');
   const task = pdfjs.getDocument({ data, isEvalSupported: false, cMapUrl: '/cmaps/', cMapPacked: true });
   const pdf = await task.promise;
   try {
     const ratio = window.devicePixelRatio || 1;
     const canvases = [];
+    const widths = [];
+    const texts = [];
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
       const width = Math.max(box.clientWidth - 32, 200);
-      const scale = width / page.getViewport({ scale: 1 }).width;
+      widths.push(page.getViewport({ scale: 1 }).width);
+      const scale = width / widths[i - 1];
+      const top = page.view[3];
+      texts.push((await page.getTextContent()).items.filter((t) => t.str.trim() && t.width > 0)
+        .map((t) => [t.str, t.transform[4], top - t.transform[5] - t.height, t.width, t.height * 1.3]));
       const viewport = page.getViewport({ scale: scale * ratio });
       const canvas = document.createElement('canvas');
       canvas.width = Math.floor(viewport.width);
@@ -191,10 +199,45 @@ async function showPdf(data, seq) {
     const { scrollTop, scrollLeft } = box;
     box.replaceChildren(...canvases);
     box.scrollTo(scrollLeft, scrollTop);
+    shown = { sync, widths, texts };
   } finally {
     await task.destroy();
   }
 }
+
+// ---- PDFと原稿の行き来 ----
+$('preview').addEventListener('dblclick', (ev) => {
+  const canvases = [...$('preview').querySelectorAll('canvas')];
+  const page = canvases.indexOf(ev.target);
+  if (page < 0) return;
+  const k = shown.widths[page] / canvases[page].clientWidth;
+  const [x, y] = [ev.offsetX * k, ev.offsetY * k];
+  const line = lineAt(shown.sync, page, x, y);
+  if (!line) return status('この場所に対応する行が見つかりません。', true);
+  const { doc } = view.state;
+  const l = doc.line(refineLine(doc.toString().split('\n'), line, textAt(shown.texts[page], x, y)));
+  view.dispatch({ selection: { anchor: l.from }, effects: EditorView.scrollIntoView(l.from, { y: 'center' }) });
+  view.focus();
+});
+
+function showInPdf() {
+  const at = placeOf(shown.sync, view.state.doc.lineAt(view.state.selection.main.head).number);
+  const canvas = at && $('preview').querySelectorAll('canvas')[at.page];
+  if (!canvas) return status('PDFの中に対応する場所が見つかりません。', true);
+  const box = $('preview');
+  const k = canvas.clientWidth / shown.widths[at.page];
+  const mark = document.createElement('div');
+  mark.className = 'mark';
+  mark.style.left = `${canvas.offsetLeft + at.x * k - 4}px`;
+  mark.style.top = `${canvas.offsetTop + at.y * k - 4}px`;
+  mark.style.width = `${at.w * k + 8}px`;
+  mark.style.height = `${at.h * k + 8}px`;
+  box.querySelector('.mark')?.remove();
+  box.append(mark);
+  box.scrollTo({ top: canvas.offsetTop + at.y * k - box.clientHeight / 3 });
+  setTimeout(() => mark.remove(), 2000);
+}
+$('locate').onclick = showInPdf;
 
 // ---- 教材 ----
 async function refreshList() {

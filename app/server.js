@@ -9,6 +9,7 @@ const { spawn, execFile } = require('node:child_process');
 const { ROOT, TEXBIN, texEnv } = require('./setup/env.js');
 const { parseLog } = require('./texlog.js');
 const { decodeText, LABELS } = require('./encoding.js');
+const { readSync } = require('./synctex.js');
 const { prepareImages, storeImage } = require('./images.js');
 
 const DOCS = path.join(ROOT, 'documents');
@@ -181,9 +182,9 @@ async function compile({ name, source, variant, full }) {
   await fsp.writeFile(at('source.tex'), source);
   await fsp.writeFile(at('job.tex'), `\\def\\MondaiVariant{${variant}}\\input{mondaitex-pre.tex}\\input{source.tex}\n`);
   await prepareImages({ source, docs: DOCS, dir, extract: extractSize });
-  for (const f of ['job.dvi', 'job.pdf', 'job.log']) await fsp.rm(at(f), { force: true });
+  for (const f of ['job.dvi', 'job.pdf', 'job.log', 'job.synctex.gz']) await fsp.rm(at(f), { force: true });
 
-  const args = ['-no-shell-escape', '-interaction=nonstopmode', '-file-line-error', '-kanji=utf8', 'job.tex'];
+  const args = ['-no-shell-escape', '-synctex=1', '-interaction=nonstopmode', '-file-line-error', '-kanji=utf8', 'job.tex'];
   let timedOut = false;
   const aux = () => fsp.readFile(at('job.aux'), 'utf8').catch(() => '');
   for (let i = 0; i < 2 && !timedOut; i++) {
@@ -206,7 +207,8 @@ async function compile({ name, source, variant, full }) {
   if (!pdf && !errors.length) errors.push({ line: null, message: 'PDFを作れませんでした。', detail: log.slice(-400) });
   // 壊れた .aux が次の組版まで失敗させないようにする。
   if (errors.length) await fsp.rm(at('job.aux'), { force: true });
-  return { pdf, errors, ms: Date.now() - started };
+  const sync = pdf && !full ? await readSync(at('job.synctex.gz')) : [];
+  return { pdf, sync, errors, ms: Date.now() - started };
 }
 
 async function preview(body) {
