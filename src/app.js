@@ -444,6 +444,7 @@ $('list').onclick = () => toggleList($('side').hidden);
 // 消した教材を閉じる。次の教材を開くまで書きこめないようにする
 function closeDoc() {
   clearTimeout(timer);
+  opening++;
   current = null;
   dirty = false;
   latest = null;
@@ -461,10 +462,16 @@ function goLine(n) {
 }
 
 // line があれば、その行へ移る
+let opening = 0;
 async function open(name, line) {
   if (line && current && current.name === name) return goLine(line);
-  await save();
-  const d = await api('GET', `documents/${encodeURIComponent(name)}`);
+  const mine = ++opening;
+  let d;
+  do {
+    await save();
+    d = await api('GET', `documents/${encodeURIComponent(name)}`);
+    if (mine !== opening) return; // 読んでいる間に、別の教材が選ばれた
+  } while (dirty); // 読んでいる間に、いまの教材が書きかえられた。保存してから開く
   current = { name: d.name, rev: d.rev };
   view.setState(EditorState.create({ doc: d.source, extensions }));
   showErrors([]); // 前の教材のエラーを残さない
