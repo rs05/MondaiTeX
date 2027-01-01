@@ -4,6 +4,7 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 
 const { PAPERS } = require('./paper.mjs');
+const { cleanPath } = require('./shared.js');
 
 const KINDS = ['mondai', 'kaitou', 'youshi', 'youshi-kaitou'];
 const SIZES = [11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28];
@@ -12,6 +13,7 @@ const ITEMS = {
   fontSize: [15, (v) => SIZES.includes(v)],
   print: [['mondai', 'kaitou'], (v) => Array.isArray(v) && v.length <= KINDS.length && v.every((k) => KINDS.includes(k))], // 印刷用PDFの種類
   paper: ['same', (v) => v === 'same' || Object.hasOwn(PAPERS, v)], // 印刷用PDFの用紙。same は原稿のまま
+  shared: ['', (v) => v === '' || cleanPath(v) === v], // 共有フォルダ。空なら使わない
 };
 
 function cleanSettings(v) {

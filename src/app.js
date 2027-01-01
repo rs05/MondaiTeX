@@ -20,6 +20,7 @@ import { bytes, openPdf } from './pdfview.js';
 import { stock } from './stock.js';
 import { figures } from './figures.js';
 import { similar } from './similar.js';
+import { shared } from './shared.js';
 
 const DELAY = 800;
 
@@ -429,6 +430,10 @@ stock({ current: () => current, text, selection, insert: insertPlan, refreshTras
 // ---- 教材 ----
 const { refresh: refreshList, mark: markCurrent, countTrash: refreshTrash } = library({
   current: () => current, open, newDoc, showHistory, exclusive, closeDoc,
+});
+shared({
+  names: () => [...$('docs').children].map((li) => li.dataset.name),
+  async done(name) { await refreshList(); await open(name); },
 });
 function toggleList(on) {
   $('side').hidden = !on;

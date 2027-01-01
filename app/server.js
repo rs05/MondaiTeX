@@ -21,6 +21,7 @@ const { readSettings, writeSettings } = require('./settings.js');
 const { shortcutState, makeShortcut } = require('./shortcut.js');
 const { sources, prepareImages, storeImage } = require('./images.js');
 const { makeSheet } = require('./sheet.mjs');
+const shared = require('./shared.js');
 const { PAPERS, fitTo, scaleTex } = require('./paper.mjs');
 
 const DOCS = path.join(ROOT, 'documents');
@@ -238,6 +239,54 @@ async function version(name, id) {
   return { source: r.text };
 }
 
+// ---- 共有フォルダ ----
+const ownStyles = () => fs.readdirSync(path.join(__dirname, 'tex')); // アプリの .sty は、共有フォルダのものと取りかえない
+async function sharedRoot() {
+  const { shared: root } = await readSettings(SETTINGS);
+  if (!root) throw new HttpError(409, '共有フォルダが決まっていません。');
+  return root;
+}
+async function listShared() {
+  const { shared: root } = await readSettings(SETTINGS);
+  return root ? { path: root, ...await shared.list(root) } : { path: '', docs: [], more: false };
+}
+async function setShared({ path: given }) {
+  let root = '';
+  if (String(given ?? '').trim()) {
+    root = shared.cleanPath(given);
+    if (!root) throw new HttpError(400, 'フォルダの場所として読めません。「\\\\サーバー名\\フォルダ」か「Z:\\フォルダ」の形で入れてください。');
+    if (shared.inside(ROOT, root)) throw new HttpError(400, 'それは、いま使っている MondaiTeX の中のフォルダです。ほかの先生と共有しているフォルダを選んでください。');
+    await shared.check(root);
+  }
+  await writeSettings(SETTINGS, { shared: root });
+  return listShared();
+}
+// 複製する前の見本。作業用のフォルダに写して組む
+async function viewShared({ file, variant }) {
+  if (!['mondai', 'kaitou'].includes(variant)) throw new HttpError(400, '依頼の形式が正しくありません。');
+  const got = await shared.take(await sharedRoot(), file, ownStyles());
+  const docs = path.join(WORK, 'shared');
+  const r = await enqueue('aside', async () => {
+    await fsp.rm(docs, { recursive: true, force: true });
+    await fsp.mkdir(docs, { recursive: true });
+    const { text } = await shared.place(got, docs);
+    for (const v of ['mondai', 'kaitou']) await fsp.rm(path.join(workDir('\0shared', v), 'job.aux'), { force: true }); // 前に見た教材の配点を引き継がない
+    return compile({ name: '\0shared', source: text, variant, full: false, docs });
+  });
+  return r.superseded ? r : { pdf: r.pdf && r.pdf.toString('base64'), errors: r.errors, missing: got.missing };
+}
+async function copyShared({ file, name }) {
+  const dest = docPath(name);
+  if ((await listDocs()).some((d) => sameName(d.name, name)) || fs.existsSync(dest)) throw new HttpError(409, '同じ名前の教材がすでにあります。別の名前にしてください。');
+  const got = await shared.take(await sharedRoot(), file, ownStyles());
+  const { text, made, renamed } = await shared.place(got, DOCS);
+  try { await addDoc(name, text); } catch (e) {
+    for (const f of made) await fsp.rm(path.join(DOCS, f), { force: true });
+    throw e;
+  }
+  return { name, made, renamed, missing: got.missing };
+}
+
 // ---- 組版 ----
 // 常に1件ずつ。編集中のプレビュー（preview）と、窓の中の見本（aside）は、それぞれ最新の1件だけを待たせ、古いものは捨てる。
 let busy = false;
@@ -268,11 +317,11 @@ async function pump() {
   try { item.resolve(await item.job()); } catch (e) { item.reject(e); } finally { busy = false; pump(); }
 }
 
-function tex(exe, args, cwd, deadline) {
+function tex(exe, args, cwd, deadline, docs = DOCS) {
   return new Promise((resolve, reject) => {
     const p = spawn(path.join(TEXBIN, exe), args, {
       cwd, windowsHide: true, stdio: 'ignore',
-      env: texEnv({ TEXINPUTS: texInputs(DOCS) }),
+      env: texEnv({ TEXINPUTS: texInputs(docs) }),
     });
     child = p;
     let timedOut = false;
@@ -294,11 +343,12 @@ function extractSize(file) {
 }
 
 // once なら1回だけ（窓の中の見本）。full でなければ1回だけ組み、配点の合計や相互参照（.aux）が変わったときだけもう1回組む。
-async function compile({ name, source, variant, full, once = false }) {
+const workDir = (name, variant) => path.join(WORK, `${revOf(name)}-${variant}`);
+async function compile({ name, source, variant, full, once = false, docs = DOCS }) {
   const started = Date.now();
   const deadline = started + LIMIT_MS;
   // 教材と版ごとに分けて、前回の .aux（配点の合計など）を次のプレビューで使う。
-  const dir = path.join(WORK, `${revOf(name)}-${variant}`);
+  const dir = workDir(name, variant);
   await fsp.mkdir(dir, { recursive: true });
   const at = (f) => path.join(dir, f);
   const { ban, sheet } = VARIANTS[variant];
@@ -307,10 +357,10 @@ async function compile({ name, source, variant, full, once = false }) {
   if (made) source = made.text;
   await fsp.writeFile(at('source.tex'), source);
   const engine = pickEngine(source);
-  const files = await sources(source, DOCS);
+  const files = await sources(source, docs);
   const text = files.map((f) => f.text).join('\n');
   await fsp.writeFile(at('job.tex'), jobTex({ variant: ban, engine, text }));
-  await prepareImages({ text, docs: DOCS, dir, extract: extractSize });
+  await prepareImages({ text, docs, dir, extract: extractSize });
   for (const f of ['job.dvi', 'job.pdf', 'job.log', 'job.synctex.gz']) await fsp.rm(at(f), { force: true });
 
   const args = ['-no-shell-escape', '-synctex=1', '-interaction=nonstopmode', '-file-line-error', '-kanji=utf8', 'job.tex'];
@@ -318,14 +368,14 @@ async function compile({ name, source, variant, full, once = false }) {
   const aux = () => fsp.readFile(at('job.aux'), 'utf8').catch(() => '');
   for (let i = 0; i < 2 && !timedOut; i++) {
     const before = await aux();
-    ({ timedOut } = await tex(`${engine}.exe`, args, dir, deadline));
+    ({ timedOut } = await tex(`${engine}.exe`, args, dir, deadline, docs));
     if (once || (!full && before === await aux())) break;
   }
   const log = await fsp.readFile(at('job.log'), 'utf8').catch(() => '');
-  const errors = parseLog(log, files, (f) => fs.existsSync(path.join(DOCS, f)));
+  const errors = parseLog(log, files, (f) => fs.existsSync(path.join(docs, f)));
   let pdf = null;
   if (!timedOut && fs.existsSync(at('job.dvi'))) {
-    const r = await tex('dvipdfmx.exe', ['-q', '-o', 'job.pdf', 'job.dvi'], dir, deadline);
+    const r = await tex('dvipdfmx.exe', ['-q', '-o', 'job.pdf', 'job.dvi'], dir, deadline, docs);
     timedOut = r.timedOut;
     if (r.code === 0) pdf = await fsp.readFile(at('job.pdf'));
     else if (!timedOut && !errors.length) errors.push({ line: null, message: 'PDFへの変換に失敗しました', fix: '最後に入れた画像や図を、いったん消して確かめてください。', detail: 'dvipdfmx' });
@@ -460,6 +510,10 @@ async function api(req, route, query) {
   if (key === 'GET stock') return listStock(DOCS);
   if (key === 'POST stock') return keepStock(await readBody(req));
   if (key === 'POST print') return print(await readBody(req));
+  if (key === 'GET shared') return listShared();
+  if (key === 'PUT shared') return setShared(await readBody(req));
+  if (key === 'POST shared/view') return viewShared(await readBody(req));
+  if (key === 'POST shared/copy') return copyShared(await readBody(req));
   if (key === 'POST quit') { setTimeout(shutdown, 100); return { ok: true }; }
   const k = /^stock\/([\w-]+)$/.exec(route);
   if (k && req.method === 'PUT') return keepStock(await readBody(req), k[1]);
@@ -518,8 +572,9 @@ const server = http.createServer(async (req, res) => {
     const data = await fsp.readFile(path.join(PUBLIC, file)).catch(() => { throw new HttpError(404, 'not found'); });
     send(200, TYPES[path.extname(file)] || 'application/octet-stream', data);
   } catch (e) {
-    if (!(e instanceof HttpError)) console.error(e);
-    send(e.status || 500, 'application/json; charset=utf-8', JSON.stringify({ error: e instanceof HttpError ? e.message : `サーバーで問題が起きました（${e.code || e.message}）。` }));
+    const known = e instanceof HttpError || e instanceof shared.SharedError;
+    if (!known) console.error(e);
+    send(known ? e.status : 500, 'application/json; charset=utf-8', JSON.stringify({ error: known ? e.message : `サーバーで問題が起きました（${e.code || e.message}）。` }));
   }
 });
 
