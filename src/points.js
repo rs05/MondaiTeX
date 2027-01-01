@@ -1,5 +1,6 @@
 // 「大問と配点」の窓。配点の集計と記入、大問の順番と番号の直し。書きかえは編集画面を通すので、Ctrl+Z で戻せる。
 import { apply, handNumbers, handPoints, leaves, outline, renumber, setFirst, setPoints, snippetOf, swapDaimon, toDaimon } from '../app/outline.mjs';
+import { frameOf, setFrame, WIDTHS } from '../app/sheet.mjs';
 import { hasPackage } from './insert.mjs';
 import { $, button, el, guard } from './ui.js';
 
@@ -21,12 +22,13 @@ export function points(app) {
   function pointBox(node, name) {
     if (node.points.length > 1) return button(`${node.own}点（${node.points.length}か所）`, () => toLine(node.points[0].from), 'この問題には配点が2か所以上あります。押すと原稿の場所へ移ります');
     const box = el('input', { type: 'text', inputMode: 'numeric', maxLength: 3, value: node.own || '' });
+    box.dataset.point = '';
     box.setAttribute('aria-label', `${name} の配点`);
     // Enter で次の配点へ
     box.onkeydown = (ev) => {
       if (ev.key !== 'Enter') return;
       ev.preventDefault();
-      const all = [...$('ptlist').querySelectorAll('input')];
+      const all = [...$('ptlist').querySelectorAll('input[data-point]')];
       (all[all.indexOf(box) + 1] || $('ptgoal')).focus();
     };
     box.onchange = () => {
@@ -37,6 +39,26 @@ export function points(app) {
       setTimeout(guard(() => change(setPoints(src, node, v))));
     };
     return el('span', { className: 'pts' }, box, '点');
+  }
+  // 解答用紙での解答欄の幅と高さ。高さを空にすると自動に戻る
+  function frameBox(node, name) {
+    if (!$('ptframe').checked) return null;
+    const { w, h, own } = frameOf(src, node);
+    const mm = /^(\d+(?:\.\d+)?)\s*(mm|cm)$/.exec(h);
+    const size = mm ? Number(mm[1]) * (mm[2] === 'cm' ? 10 : 1) : '';
+    const width = el('select', {}, ...WIDTHS.map(([v, label]) => el('option', { value: v, textContent: label, selected: Math.abs(v - w) < 0.02 })));
+    width.setAttribute('aria-label', `${name} の解答欄の幅`);
+    const height = el('input', { type: 'text', inputMode: 'numeric', maxLength: 5, value: own ? size : '', placeholder: String(size) });
+    height.setAttribute('aria-label', `${name} の解答欄の高さ`);
+    height.title = '空にすると、原稿の余白や答えの長さから自動で決めます';
+    const write = (tall) => {
+      const v = Number(height.value.normalize('NFKC').trim() || tall);
+      if (!(v >= 0 && v <= 400)) { height.value = own ? size : ''; return; }
+      setTimeout(guard(() => change(setFrame(src, node, { w: Number(width.value), h: v ? `${v}mm` : '' }))));
+    };
+    width.onchange = () => write(size || 15);
+    height.onchange = () => write(0);
+    return el('span', { className: 'pts' }, width, ' ', height, 'mm');
   }
   const jump = (label, node, text) => {
     const b = button('', () => toLine(node.from), '原稿のこの行へ移る');
@@ -55,10 +77,10 @@ export function points(app) {
       up.disabled = !i || !swapDaimon(src, o, i - 1);
       down.disabled = !swapDaimon(src, o, i);
       const head = el('li', { className: 'big' }, jump(name, d, d.number === null ? '' : readable(snippetOf(src, d))),
-        d.items.length ? el('span', { className: 'pts', textContent: `計 ${d.total}点` }) : d.number !== null && pointBox(d, name), up, down);
+        d.items.length ? el('span', { className: 'pts', textContent: `計 ${d.total}点` }) : null, ...(d.items.length || d.number === null ? [] : [frameBox(d, name), pointBox(d, name)]), up, down);
       head.classList.toggle('none', some && !d.items.length && !d.own);
       rows.push(head, ...d.items.map((it) => {
-        const li = el('li', {}, jump(it.label, it, readable(snippetOf(src, it))), it.parts ? el('span', { className: 'pts', textContent: `計 ${it.total}点` }) : pointBox(it, `${name} ${it.label}`));
+        const li = el('li', {}, jump(it.label, it, readable(snippetOf(src, it))), ...(it.parts ? [el('span', { className: 'pts', textContent: `計 ${it.total}点` })] : [frameBox(it, `${name} ${it.label}`), pointBox(it, `${name} ${it.label}`)]));
         li.style.paddingLeft = `${it.level * 1.6}em`;
         li.classList.toggle('none', some && !it.parts && !it.own);
         return li;
@@ -82,7 +104,7 @@ export function points(app) {
     src = app.text();
     const o = outline(src);
     const hand = handNumbers(src);
-    const key = [...dlg.querySelectorAll('input, button')].indexOf(document.activeElement);
+    const key = [...dlg.querySelectorAll('input, select, button')].indexOf(document.activeElement);
     const auto = o.daimon.some((d) => d.number !== null);
     $('ptlist').replaceChildren(...table(o), ...(hand.length ? byHand(hand) : []));
     const typed = handPoints(src);
@@ -115,12 +137,13 @@ export function points(app) {
       const v = Number($('ptfirst').value.normalize('NFKC').trim());
       setTimeout(guard(() => change(Number.isInteger(v) && v >= 0 ? setFirst(src, o, v) : [])));
     };
-    if (key >= 0) [...dlg.querySelectorAll('input, button')][key]?.focus();
+    if (key >= 0) [...dlg.querySelectorAll('input, select, button')][key]?.focus();
   }
   $('ptgoal').onchange = () => {
     const v = Number($('ptgoal').value.normalize('NFKC').trim() || 0);
     setTimeout(guard(async () => { await app.setTotal(Number.isInteger(v) && v > 0 && v <= 999 ? v : 0); show(); }));
   };
+  $('ptframe').onchange = guard(show);
   $('ptclose').onclick = () => dlg.close();
   $('points').onclick = guard(() => { show(); dlg.showModal(); });
 

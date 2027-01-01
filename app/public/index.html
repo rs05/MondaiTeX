@@ -13,7 +13,7 @@
   <button id="list" aria-controls="side">教材一覧</button>
   <span id="docname"></span>
   <span class="seg" role="group" aria-label="表示する版">
-    <button id="v-mondai" aria-pressed="true">問題版</button><button id="v-kaitou" aria-pressed="false">解答版</button>
+    <button id="v-mondai" aria-pressed="true">問題版</button><button id="v-kaitou" aria-pressed="false">解答版</button><button id="v-youshi" aria-pressed="false" title="いまの原稿の大問・小問・配点から作った解答用紙">解答用紙</button>
   </span>
   <span class="seg" role="group" aria-label="並べ方">
     <button id="m-side" aria-pressed="true" title="編集とPDFを左右に並べる">左右</button><button id="m-stack" aria-pressed="false" title="編集とPDFを上下に並べる。横長のプリント向き">上下</button><button id="m-pdf" aria-pressed="false" title="PDFだけを大きく出す">PDFだけ</button>
@@ -23,6 +23,11 @@
   <button id="settings">設定</button>
   <button id="quit">終了</button>
 </header>
+<div id="sheetbar" hidden>
+  <span>いまの原稿の番号と配点から作った解答用紙です。</span>
+  <label><input id="sheetans" type="checkbox">答え入り</label>
+  <button id="sheetdoc" title="この解答用紙を、自由に書きかえられる別の教材にする">教材にする</button>
+</div>
 <p id="notice" role="status" hidden></p>
 <main>
   <nav id="side" aria-label="教材一覧" hidden>
@@ -74,6 +79,7 @@
   <div id="ptbar">
     <span><b id="ptsum"></b>　満点 <input id="ptgoal" type="text" inputmode="numeric" maxlength="3" placeholder="なし" aria-label="満点"> 点　<span id="ptrest" role="status"></span></span>
     <span id="ptfill"><span id="ptempty"></span> <input id="pteach" type="text" inputmode="numeric" maxlength="3" value="5" aria-label="1問の配点"> 点ずつ <button id="ptput">入れる</button></span>
+    <label title="解答用紙での、それぞれの解答欄の幅と高さ"><input id="ptframe" type="checkbox"> 解答欄の大きさも直す</label>
     <label id="ptnumber">大問の番号の始まり <input id="ptfirst" type="text" inputmode="numeric" maxlength="2"></label>
   </div>
   <menu><button id="ptclose" class="primary">閉じる</button></menu>

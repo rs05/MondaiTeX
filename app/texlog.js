@@ -53,21 +53,33 @@ function rawErrors(log) {
     // エラーの文のすぐ下が、TeX が読んでいた場所。行の終わりが、つまずいた語になる。
     let near = '';
     let here = '';
+    let late = ''; // 命令の { } の中など、先に読んであった所でつまずいた語
     const shown = [raw];
     for (let k = i + 1; k < Math.min(i + 16, lines.length); k++) {
       const l = lines[k];
       if (/^(?:See the|Type  |Enter file name)| \.\.\. +$|^\s*$/.test(l)) continue;
       if (/^[^ ]+:\d+: |^! /.test(l)) break;
       if (/^\(\S+\) {2,}/.test(l)) { raw += ` ${l.replace(/^\(\S+\)\s+/, '')}`; shown[0] = raw; continue; }
+      if (/^<recently read> /.test(l)) late ||= l;
       if (!near && !/^<(?:inserted text|to be read again|recently read)>/.test(l) && shown.length === 1) near = l;
       shown.push(l);
       const at = /^l\.(\d+) ?(.*)$/.exec(l);
       if (at) { here = at[2]; if (lines[k + 1] && lines[k + 1].trim()) shown.push(lines[k + 1]); break; }
     }
     const word = (s) => (/\\[A-Za-z@]+[ぁ-んァ-ヶー一-龠々]*\s*$|\\.\s*$|[\^_&#]\s*$/.exec(s) || [''])[0].trim();
-    out.push({ name: m[1], line: Number(m[2]) || null, raw, cs: word(near) || word(here), here, run: /^Runaway/.test(lines[i - 2] || '') ? lines[i - 1] : '', detail: shown.join('\n') });
+    out.push({ name: m[1], line: Number(m[2]) || null, raw, cs: word(near) || word(here) || word(late), here, run: /^Runaway/.test(lines[i - 2] || '') ? lines[i - 1] : '', detail: shown.join('\n') });
   }
   return out;
+}
+
+// 命令の { } が何行も続くと、TeX は } の行を答える。その語が実際にある、いちばん近い前の行を探す。
+function lookBack(e, doc) {
+  const f = doc.of(e.name);
+  const m = /^\\[A-Za-z@]+/.exec(e.cs);
+  if (!f || !e.line || !m) return {};
+  const re = new RegExp(`${esc(m[0])}(?![A-Za-z@])`);
+  for (let n = Math.min(e.line, f.code.length); n > Math.max(0, e.line - 80); n--) if (re.test(f.code[n - 1])) return n === e.line ? {} : { where: { f, line: n } };
+  return {};
 }
 
 // ---- 説明 ----
@@ -142,7 +154,7 @@ const UNIT = '3cm や 8zw のように、半角の数字と単位で書きます
 // [TeX の文, 説明, scan の結果のうち原因になりうるもの]
 // 説明が null なら、ほかのエラーの続きとみて、単独のときだけ最後の共通の説明を出す。
 const RULES = [
-  [/^Undefined control sequence/, (m, e, doc) => undefinedCommand(e, doc)],
+  [/^Undefined control sequence/, (m, e, doc) => ({ ...undefinedCommand(e, doc), ...lookBack(e, doc) })],
   [/^Missing \$ inserted|^Command \\\S+ invalid in math mode/, needsMath, ['dollar', 'display', 'mathblank', 'mathdollar', 'envOpen', 'brace']],
   [/^Display math should end with \$\$/, () => say('$$ と $ が混ざっています', '式の前後を、両方とも $$ にそろえます。'), ['display', 'dollar', 'mathdollar', 'mathblank']],
   [/^Extra \}, or forgotten|^Missing [{}] inserted|^Extra \\endgroup|^Missing \\(?:endgroup|cr) inserted/, () => say('{ } の数が合っていません', 'この行までの { と } を、対になるようにします。'), ['brace', 'mathdollar', 'mathblank', 'dollar', 'braceExtra', 'display', 'envOpen', 'envMismatch']],

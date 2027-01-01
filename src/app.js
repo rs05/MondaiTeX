@@ -538,13 +538,27 @@ $('restore').onclick = guard(async () => {
   view.focus();
 });
 
-for (const v of ['mondai', 'kaitou']) {
-  $(`v-${v}`).onclick = () => {
-    variant = v;
-    for (const o of ['mondai', 'kaitou']) $(`v-${o}`).setAttribute('aria-pressed', String(o === v));
-    update();
-  };
+function showVariant(v) {
+  for (const o of ['mondai', 'kaitou', 'youshi']) $(`v-${o}`).setAttribute('aria-pressed', String(o === v));
+  $('sheetbar').hidden = v !== 'youshi';
+  variant = v === 'youshi' && $('sheetans').checked ? 'youshi-kaitou' : v;
+  update();
 }
+for (const v of ['mondai', 'kaitou', 'youshi']) $(`v-${v}`).onclick = () => showVariant(v);
+$('sheetans').onchange = () => showVariant('youshi');
+$('sheetdoc').onclick = guard(async () => {
+  if (!current) return;
+  await save();
+  const from = current.name;
+  const names = (await api('GET', 'documents')).map((d) => d.name);
+  let name = `${from.slice(0, 70)} 解答用紙`;
+  for (let i = 2; names.includes(name); i++) name = `${from.slice(0, 70)} 解答用紙 (${i})`;
+  await api('POST', 'documents', { name, from, sheet: true });
+  showVariant('mondai');
+  await refreshList();
+  await open(name);
+  notice(`解答用紙を「${name}」にしました。ここを直しても「${from}」は変わりません。「${from}」を直しても、こちらには反映されません。`);
+});
 $('print').onclick = guard(async () => {
   if (!current) return;
   $('print').disabled = true;

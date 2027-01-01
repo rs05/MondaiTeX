@@ -79,3 +79,12 @@ test('正しい原稿では注意を出さない', () => {
   const body = '$x$ と 5\\% と \\verb|%|。\n% 50% です ￥frac\n\\begin{verbatim}\n￥frac 50% です\n\\end{verbatim}\n\\vspace{1cm}% 余白\n①と全角＿＿と100％\n';
   assert.deepEqual(findWarnings('Overfull \\hbox (3.2pt too wide) in paragraph at lines 3--4\n[]\n', [own(`${HEAD}${body}\\end{document}\n`)]), []);
 });
+
+test('何行も続く { } の中の知らない命令は、その語のある行で示す', () => {
+  const text = '\\documentclass{jsarticle}\n\\begin{document}\n\\kaitouwaku{(1)}{2cm}{%\n  $\\fraq{1}{2}$\n  つづき\n}\n\\end{document}\n';
+  const log = './source.tex:6: Undefined control sequence.\n<recently read> \\fraq \n                       \nl.6 }\n     \n';
+  const [e] = parseLog(log, [{ name: null, path: null, text, at: null }], () => true);
+  assert.equal(e.line, 4);
+  assert.equal(e.message, '知らない命令 \\fraq');
+  assert.match(e.fix, /\\frac/);
+});

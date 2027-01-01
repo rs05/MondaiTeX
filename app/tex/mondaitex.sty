@@ -45,12 +45,19 @@
 \newcommand{\kaitouran}[1]{\par\ifkaitouban\else\vspace{#1}\fi}
 
 % \kaitouwaku[幅]{番号}{高さ}{答え}: 番号つきの解答欄。解答版では答えが入る。
-% 番号を空にすると、番号の欄がない枠になる。
+% 番号を空にすると、番号の欄がない枠になる。答えが枠より高いときは、枠に収まるまで縮める。
+\newsavebox{\mtx@answer}
 \newcommand{\kaitouwaku}[4][\linewidth]{%
   \begingroup
     \setlength{\fboxsep}{0pt}%
     \dimen@=\dimexpr #1-1.4zw-2\fboxrule\relax
     \if\relax\detokenize{#2}\relax\else \advance\dimen@-\dimexpr 3.2zw+\fboxrule\relax \fi
+    \ifkaitouban
+      \sbox\mtx@answer{\parbox[c]{\dimen@}{\color{red!80!black}#4}}%
+      \ifdim\dimexpr\ht\mtx@answer+\dp\mtx@answer\relax>\dimexpr #3\relax
+        \sbox\mtx@answer{\resizebox*{!}{\dimexpr #3\relax}{\usebox\mtx@answer}}%
+      \fi
+    \fi
     \fbox{%
       \if\relax\detokenize{#2}\relax\else
         \parbox[c][#3][c]{3.2zw}{\centering #2}%
@@ -59,9 +66,12 @@
       \hspace{.7zw}%
       \parbox[c][#3][c]{\dimen@}{%
         \leavevmode\null % 空のままだと枠の幅がつぶれる
-        \ifkaitouban\color{red!80!black}#4\fi}%
+        \ifkaitouban\usebox\mtx@answer\fi}%
       \hspace{.7zw}}%
   \endgroup}
+
+% \kaitouyoushi[幅]{高さ}: 解答用紙での解答欄の大きさ。幅は行の幅に対する割合。問題版・解答版では何も出ない。
+\newcommand{\kaitouyoushi}[2][1]{\ignorespaces}
 
 % 配点。\haiten{5} で（5点）と印刷し、合計は \haitengoukei で出す。
 \newcount\mtx@points

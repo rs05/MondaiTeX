@@ -18,6 +18,7 @@ const { search } = require('./search.js');
 const { readSettings, writeSettings } = require('./settings.js');
 const { shortcutState, makeShortcut } = require('./shortcut.js');
 const { sources, prepareImages, storeImage } = require('./images.js');
+const { makeSheet } = require('./sheet.mjs');
 
 const DOCS = path.join(ROOT, 'documents');
 const LAYOUTS = path.join(ROOT, 'config', 'layouts.json');
@@ -27,7 +28,13 @@ const STATE = path.join(ROOT, 'work', 'server.json');
 const PUBLIC = path.join(__dirname, 'public');
 const TEMPLATES = path.join(__dirname, 'templates');
 const LIMIT_MS = Number(process.env.MONDAITEX_LIMIT_MS) || 30000;
-const VARIANTS = { mondai: '問題', kaitou: '解答' };
+// 作るPDFの種類。sheet は、考査の原稿から作る解答用紙
+const VARIANTS = {
+  mondai: { label: '問題', ban: 'mondai' },
+  kaitou: { label: '解答', ban: 'kaitou' },
+  youshi: { label: '解答用紙', ban: 'mondai', sheet: true },
+  'youshi-kaitou': { label: '解答用紙_解答', ban: 'kaitou', sheet: true },
+};
 const TOKEN = crypto.randomBytes(24).toString('hex');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.ico': 'image/x-icon' };
 
@@ -105,9 +112,14 @@ async function listDocs() {
   return out.sort((a, b) => b.mtime - a.mtime);
 }
 
-// from があれば、その教材の複製を作る。
-async function createDoc({ name, template, from }) {
-  if (from !== undefined) return addDoc(name, (await readDoc(from)).text);
+// from があれば、その教材の複製を作る。sheet もあれば、その教材の解答用紙を作る。
+async function createDoc({ name, template, from, sheet }) {
+  if (from !== undefined) {
+    const { text } = await readDoc(from);
+    const made = sheet ? makeSheet(text, from) : { text };
+    if (made.errors) throw new HttpError(422, `${made.errors[0].message}。${made.errors[0].fix}`);
+    return addDoc(name, made.text);
+  }
   const list = JSON.parse(await fsp.readFile(path.join(TEMPLATES, 'templates.json'), 'utf8'));
   if (!list.some((t) => t.id === template)) throw new HttpError(400, 'テンプレートが見つかりません。');
   return addDoc(name, await fsp.readFile(path.join(TEMPLATES, template + '.tex'), 'utf8'));
@@ -263,11 +275,15 @@ async function compile({ name, source, variant, full }) {
   const dir = path.join(WORK, `${revOf(name)}-${variant}`);
   await fsp.mkdir(dir, { recursive: true });
   const at = (f) => path.join(dir, f);
+  const { ban, sheet } = VARIANTS[variant];
+  const made = sheet && makeSheet(source, name);
+  if (made && made.errors) return { pdf: null, sync: [], errors: made.errors, warnings: [], ms: Date.now() - started };
+  if (made) source = made.text;
   await fsp.writeFile(at('source.tex'), source);
   const engine = pickEngine(source);
   const files = await sources(source, DOCS);
   const text = files.map((f) => f.text).join('\n');
-  await fsp.writeFile(at('job.tex'), jobTex({ variant, engine, text }));
+  await fsp.writeFile(at('job.tex'), jobTex({ variant: ban, engine, text }));
   await prepareImages({ text, docs: DOCS, dir, extract: extractSize });
   for (const f of ['job.dvi', 'job.pdf', 'job.log', 'job.synctex.gz']) await fsp.rm(at(f), { force: true });
 
@@ -296,6 +312,16 @@ async function compile({ name, source, variant, full }) {
   // 壊れた .aux が次の組版まで失敗させないようにする。
   if (errors.length) await fsp.rm(at('job.aux'), { force: true });
   const sync = pdf && !full ? await readSync(at('job.synctex.gz')) : [];
+  if (made) {
+    // 作った解答用紙の行を、先生の原稿の行に直す
+    const real = (n) => made.lines[n - 1] || n;
+    for (const e of [...errors, ...warnings]) {
+      if (e.line && !e.file) e.line = real(e.line);
+      if (e.at) e.at = real(e.at);
+    }
+    for (const b of sync.flat()) { b[4] = real(b[4]); for (let i = 0; i < b[5].length; i += 2) b[5][i] = real(b[5][i]); }
+    if (ban === 'kaitou') warnings.push(...made.warnings);
+  }
   return { pdf, sync, errors, warnings, ms: Date.now() - started };
 }
 
@@ -311,7 +337,8 @@ async function print({ name }) {
   return enqueue('print', async () => {
     const files = [];
     const built = [];
-    for (const [variant, label] of Object.entries(VARIANTS)) {
+    for (const variant of ['mondai', 'kaitou']) {
+      const { label } = VARIANTS[variant];
       const r = await compile({ name, source, variant, full: true });
       if (r.errors.length || !r.pdf) return { files, errors: r.errors };
       built.push([docPath(`${name}_${label}`, '.pdf'), r.pdf]);
