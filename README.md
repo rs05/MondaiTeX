@@ -25,3 +25,10 @@ Windows 10/11（64ビット）用。管理者権限は不要で、PCの設定も
 
 `npm install` と `npm run build` で `src/` を `app/public/` にまとめます。利用者のPCでは npm を使いません。
 テストは `npm test`。TeXに入れるパッケージは `app/setup/packages.txt`。
+
+## ライセンス
+
+MondaiTeX は [MIT ライセンス](LICENSE)です。
+テンプレートから作ったプリントや教材の著作権は作った先生のもので、MondaiTeX のライセンスは及びません。
+
+同梱している外部ライブラリのライセンスは [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) にまとめています。
