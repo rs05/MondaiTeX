@@ -90,6 +90,16 @@ dialog small { color: #51606e; }
 #set dt { font-weight: bold; }
 #set dd { margin: 4px 0 16px; }
 #set dd p { margin: 4px 0; }
+#pr { width: min(560px, 94vw); }
+#prcheck { margin: 14px 0; }
+#prcheck h3 { margin: 0; font-size: 15px; }
+#prsum { margin: 2px 0 6px; }
+#prnotes { margin: 0; padding: 0; max-height: 32vh; overflow: auto; list-style: none; }
+#prnotes li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-bottom: 4px; padding: 4px 8px; background: #fff9e6; border: 1px solid #eadfb4; border-radius: 4px; font-size: 14px; }
+#prnotes li > :first-child { flex: 1 1 100%; padding: 0; border: 0; background: none; color: inherit; font-size: inherit; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+#prnotes li > button:first-child:hover { background: #fbeebf; }
+#prnotes li > button + button { padding: 2px 10px; }
+#prnotes b { display: block; color: #6b5200; }
 #pt { width: min(760px, 94vw); }
 #sheetbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 4px 12px; background: #e9f1f9; border-bottom: 1px solid #cfd6dd; }
 #sheetbar button { padding: 2px 10px; }

@@ -24,6 +24,7 @@ const { readSettings, writeSettings } = require('./settings.js');
 const { shortcutState, makeShortcut } = require('./shortcut.js');
 const { sources, prepareImages, storeImage } = require('./images.js');
 const { makeSheet } = require('./sheet.mjs');
+const { inspect, partnersOf } = require('./check.mjs');
 const shared = require('./shared.js');
 const { PAPERS, fitTo, scaleTex } = require('./paper.mjs');
 
@@ -533,6 +534,20 @@ async function resize(pdf, paper) {
   return fsp.readFile(at('scale.pdf'));
 }
 
+// 配る前の点検。組版はせず、原稿と、組になる「○○ 解答用紙」の教材を読むだけ
+async function precheck({ name, source }) {
+  docPath(name);
+  if (typeof source !== 'string') throw new HttpError(400, '依頼の形式が正しくありません。');
+  const partners = partnersOf(name, (await listDocs()).map((d) => d.name));
+  const others = [];
+  for (const n of partners.names.slice(0, 5)) {
+    const text = await readDoc(n).then((r) => r.text, () => null); // 読めない教材は比べない
+    if (text !== null) others.push({ name: n, files: await sources(text, DOCS) });
+  }
+  const { total: goal } = await readLayout(LAYOUTS, name);
+  return inspect({ name, files: await sources(source, DOCS), goal, sheet: partners.sheet, others });
+}
+
 // kinds の種類のPDFを作り、決まった名前（教材の名前_問題.pdf など）で保存する。1つでもエラーがあれば、どれも保存しない。
 async function print({ name, kinds = ['mondai', 'kaitou'], paper = 'same' }) {
   if (!Array.isArray(kinds) || !kinds.length || !kinds.every((k) => Object.hasOwn(VARIANTS, k))) throw new HttpError(400, '作るものを1つ以上選んでください。');
@@ -604,6 +619,7 @@ async function api(req, route, query) {
   if (key === 'POST aside') return aside(await readBody(req));
   if (key === 'GET stock') return listStock(DOCS);
   if (key === 'POST stock') return keepStock(await readBody(req));
+  if (key === 'POST check') return precheck(await readBody(req));
   if (key === 'POST print') return print(await readBody(req));
   if (key === 'GET shared') return listShared();
   if (key === 'PUT shared') return setShared(await readBody(req));

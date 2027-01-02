@@ -2,7 +2,7 @@
 import { args, blank, headEnd, outline } from './outline.mjs';
 
 // node の中の命令を、出てくる順に
-function commands(code, node, name, shape) {
+export function commands(code, node, name, shape) {
   const out = [];
   for (const m of code.slice(node.from, node.to).matchAll(new RegExp(`\\\\${name}(?![a-zA-Z@])`, 'g'))) {
     const from = node.from + m.index;
@@ -38,6 +38,17 @@ export function setFrame(src, node, { w, h }) {
   return [{ from: at, to: at, insert }];
 }
 export const WIDTHS = [[1, '全体'], [0.49, '半分'], [0.323, '3分の1'], [0.24, '4分の1']];
+
+// 解答欄を作る小問と、その番号。小問が (i) などに分かれているときは「(1) (i)」とする
+export function boxesOf(d) {
+  if (!d.items.length) return [{ node: d, label: '' }];
+  const names = [];
+  return d.items.flatMap((it) => {
+    names.length = it.level - 1;
+    names.push(it.label);
+    return it.parts ? [] : [{ node: it, label: names.join(' ') }];
+  });
+}
 
 const escape = (s) => s.replace(/[\\{}]/g, '').replace(/[#$%&_]/g, '\\$&').replace(/[~^]/g, '');
 
@@ -79,14 +90,7 @@ export function makeSheet(src, name) {
       n = d.number;
       fixed(`\\daimon${d.option ? `[${d.option}]` : ''}${d.total ? ` \\haiten{${d.total}}` : ''}\\par\\nopagebreak\\medskip`, at);
     }
-    // 小問が (i) などに分かれているときは、番号を「(1) (i)」とする
-    const names = [];
-    const boxes = (d.items.length ? d.items : [d]).flatMap((it) => {
-      if (it === d) return [{ node: d, label: '' }];
-      names.length = it.level - 1;
-      names.push(it.label);
-      return it.parts ? [] : [{ node: it, label: names.join(' ') }];
-    });
+    const boxes = boxesOf(d);
     let used = 0;
     boxes.forEach(({ node, label }, i) => {
       const line = lineOf(node.from);

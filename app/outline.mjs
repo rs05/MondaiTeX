@@ -79,7 +79,8 @@ export function outline(src) {
     const after = m.index + m[0].length;
     if (m[1] === 'begin') {
       const env = { name: m[2] };
-      if (m[2] === 'shoumon') {
+      // 解答の中の番号つきの箇条書きは、小問ではない
+      if (m[2] === 'shoumon' && !envs.some((e) => e.name === 'kaitou')) {
         const o = args(code, after, '[').list[0];
         env.options = o ? src.slice(o.from, o.to) : '';
         env.level = envs.filter((e) => e.level).length + 1;
@@ -288,9 +289,9 @@ export function toDaimon(src, list) {
   return out;
 }
 
-// 「（5点）」のように手で書いた配点。「各5点」は each
+// 「（5点）」のように手で書いた配点。「各5点」は each。解答の中のもの（部分点）は数えない
 export function handPoints(src) {
-  const code = blank(src);
+  const code = blank(src).replace(/\\begin\s*\{kaitou\}[^]*?\\end\s*\{kaitou\}/g, (s) => s.replace(/[^\n]/g, ' '));
   const { from, to } = range(code);
   const list = [...code.slice(from, to).matchAll(/[（(〔［[【]\s*(?:配点\s*)?(各)?\s*\$?\s*([0-9０-９]{1,3})\s*\$?\s*点(?:ずつ)?\s*[）)〕］\]】]/g)];
   return { total: list.filter((m) => !m[1]).reduce((s, m) => s + Number(m[2].normalize('NFKC')), 0), count: list.filter((m) => !m[1]).length, each: list.filter((m) => m[1]).length };

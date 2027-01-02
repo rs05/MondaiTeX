@@ -414,15 +414,12 @@ const set = settings({ resized: () => view.requestMeasure() });
 
 // ---- 大問と配点 ----
 const edit = (changes) => view.dispatch({ changes, userEvent: 'input' });
-const pointsPanel = points({
-  text, edit, goLine,
-  total: () => layout.total || 0,
-  async setTotal(n) {
-    if (n) layout.total = n; else delete layout.total;
-    await saveLayout();
-    pointsPanel.refresh();
-  },
-});
+async function setTotal(n) {
+  if (n) layout.total = n; else delete layout.total;
+  await saveLayout();
+  pointsPanel.refresh();
+}
+const pointsPanel = points({ text, edit, goLine, setTotal, total: () => layout.total || 0 });
 
 // ---- 窓から原稿に入れるもの ----
 const selection = () => { const { from, to } = view.state.selection.main; return { from, to }; };
@@ -608,7 +605,7 @@ $('sheetdoc').onclick = guard(async () => {
   notice(`解答用紙を「${name}」にしました。ここを直しても「${from}」は変わりません。「${from}」を直しても、こちらには反映されません。`);
 });
 printing({
-  current: () => current, text, save, showErrors, settings: set,
+  current: () => current, text, save, showErrors, settings: set, goLine, setTotal,
   page: () => shown.pages[0] && [shown.pages[0].width, shown.pages[0].height],
 });
 $('quit').onclick = guard(async () => {
