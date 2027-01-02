@@ -6,8 +6,9 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawn, execFile } = require('node:child_process');
-const { ROOT, TEXBIN, texEnv, texInputs } = require('./setup/env.js');
-const { pickEngine, jobTex } = require('./engine.js');
+const { ROOT, TEXLIVE, TEXBIN, texEnv, texInputs } = require('./setup/env.js');
+const { pickEngine, jobStart } = require('./engine.js');
+const { splitSource, formatKey, findFormat, makeFormat, dropFormat } = require('./format.js');
 const { parseLog, findWarnings } = require('./texlog.js');
 const { decodeText, LABELS } = require('./encoding.js');
 const { readSync } = require('./synctex.js');
@@ -28,6 +29,7 @@ const DOCS = path.join(ROOT, 'documents');
 const LAYOUTS = path.join(ROOT, 'config', 'layouts.json');
 const SETTINGS = path.join(ROOT, 'config', 'settings.json');
 const WORK = path.join(ROOT, 'work', 'compile');
+const FORMATS = path.join(WORK, 'format');
 const STATE = path.join(ROOT, 'work', 'server.json');
 const PUBLIC = path.join(__dirname, 'public');
 const TEMPLATES = path.join(__dirname, 'templates');
@@ -289,8 +291,12 @@ async function copyShared({ file, name }) {
 
 // ---- 組版 ----
 // 常に1件ずつ。編集中のプレビュー（preview）と、窓の中の見本（aside）は、それぞれ最新の1件だけを待たせ、古いものは捨てる。
+// 前置きを取っておく準備（ready）は、ほかに待つものがないときだけ。途中で次の依頼が来たら、やめてゆずる。
+// 同じ前置きでゆずるのは1度だけ。続けて打っているあいだ、いつまでも準備ができないことのないように。
 let busy = false;
-const waiting = { preview: null, aside: null };
+let readying = null; // { key, stop }
+let yielded = null;
+const waiting = { preview: null, aside: null, ready: null };
 const waitingPrint = [];
 let child = null;
 
@@ -302,13 +308,14 @@ function enqueue(kind, job) {
       if (waiting[kind]) waiting[kind].resolve({ superseded: true });
       waiting[kind] = item;
     }
+    if (kind !== 'ready' && readying && yielded !== readying.key) { yielded = readying.key; readying.stop = true; if (child) killTree(child); }
     pump();
   });
 }
 async function pump() {
   if (busy) return;
   const next = () => {
-    for (const kind of ['aside', 'preview']) if (waiting[kind]) { const item = waiting[kind]; waiting[kind] = null; return item; }
+    for (const kind of ['aside', 'preview', 'ready']) if (waiting[kind]) { const item = waiting[kind]; waiting[kind] = null; return item; }
     return null;
   };
   const item = waitingPrint.shift() || next();
@@ -342,6 +349,16 @@ function extractSize(file) {
   });
 }
 
+// 前置きを読み終えた状態を取っておき、次のプレビューから使う（format.js）
+const noFormat = new Set(); // 取っておけないとわかった前置き
+async function ready(of) {
+  const me = readying = { key: of.key, stop: false };
+  const run = (args, cwd) => (me.stop ? { code: null } : tex(`${of.engine}.exe`, args, cwd, Date.now() + LIMIT_MS));
+  const made = await makeFormat({ ...of, dir: FORMATS, docs: DOCS, texlive: TEXLIVE, run }).catch(() => false);
+  readying = null;
+  if (!made && !me.stop) noFormat.add(of.key);
+}
+
 // once なら1回だけ（窓の中の見本）。full でなければ1回だけ組み、配点の合計や相互参照（.aux）が変わったときだけもう1回組む。
 const workDir = (name, variant) => path.join(WORK, `${revOf(name)}-${variant}`);
 async function compile({ name, source, variant, full, once = false, docs = DOCS }) {
@@ -355,22 +372,38 @@ async function compile({ name, source, variant, full, once = false, docs = DOCS 
   const made = sheet && makeSheet(source, name);
   if (made && made.errors) return { pdf: null, sync: [], errors: made.errors, warnings: [], ms: Date.now() - started };
   if (made) source = made.text;
-  await fsp.writeFile(at('source.tex'), source);
   const engine = pickEngine(source);
   const files = await sources(source, docs);
   const text = files.map((f) => f.text).join('\n');
-  await fsp.writeFile(at('job.tex'), jobTex({ variant: ban, engine, text }));
+  const start = jobStart({ variant: ban, engine, text });
+  // 印刷用は、いつも初めから全部を組む。プレビューは、前置きを取ってあればその続きから組む
+  const cut = !full && docs === DOCS ? splitSource(source) : null;
+  const key = cut && await formatKey({ start, head: cut.head, text, engine, docs, texlive: TEXLIVE }).catch(() => null);
+  let format = key && await findFormat(FORMATS, key);
   await prepareImages({ text, docs, dir, extract: extractSize });
   for (const f of ['job.dvi', 'job.pdf', 'job.log', 'job.synctex.gz']) await fsp.rm(at(f), { force: true });
 
-  const args = ['-no-shell-escape', '-synctex=1', '-interaction=nonstopmode', '-file-line-error', '-kanji=utf8', 'job.tex'];
   let timedOut = false;
   const aux = () => fsp.readFile(at('job.aux'), 'utf8').catch(() => '');
-  for (let i = 0; i < 2 && !timedOut; i++) {
-    const before = await aux();
-    ({ timedOut } = await tex(`${engine}.exe`, args, dir, deadline, docs));
-    if (once || (!full && before === await aux())) break;
+  const typeset = async () => {
+    await fsp.writeFile(at('source.tex'), format ? cut.body : source);
+    await fsp.writeFile(at('job.tex'), format ? '\\MondaiHonbun\n' : `${start}\\input{source.tex}\n`);
+    const args = ['-no-shell-escape', '-synctex=1', '-interaction=nonstopmode', '-file-line-error', '-kanji=utf8', 'job'];
+    if (format) args.unshift(`-fmt=${path.relative(dir, format).replace(/\\/g, '/')}`);
+    for (let i = 0; i < 2 && !timedOut; i++) {
+      const before = await aux();
+      ({ timedOut } = await tex(`${engine}.exe`, args, dir, deadline, docs));
+      if (once || (!full && before === await aux())) break;
+    }
+  };
+  await typeset();
+  if (format && !timedOut && !fs.existsSync(at('job.log'))) { // 取っておいたものが壊れていて、始められなかった
+    await dropFormat(FORMATS, key);
+    noFormat.add(key);
+    format = null;
+    await typeset();
   }
+  if (key && !format && !timedOut && !noFormat.has(key)) enqueue('ready', () => ready({ key, start, head: cut.head, engine }));
   const log = await fsp.readFile(at('job.log'), 'utf8').catch(() => '');
   const errors = parseLog(log, files, (f) => fs.existsSync(path.join(docs, f)));
   let pdf = null;

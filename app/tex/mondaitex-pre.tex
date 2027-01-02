@@ -28,4 +28,33 @@
   \AddToHook{begindocument/before}{%
     \@ifpackageloaded{otf}{}{\RequirePackage[noreplace,nomacros]{otf}}}}
 \def\mtx@moji#1{\DeclareUnicodeCharacter{#1}{\ifmmode\mbox{\UTF{#1}}\else\UTF{#1}\fi}}
+% 前置きを読み終えた状態を取っておく（プレビューを速くするため。app/format.js が使う）。
+% 閉じていない { } や \if、開いたままのファイル、縦組みがあると、続きから組んでも同じにならないので、書き出さずに終わる。
+\def\MondaiDump{%
+  \count@\currentiflevel \advance\count@\currentgrouplevel
+  \ifvmode\else\advance\count@\@ne\fi
+  \ifydir\else\advance\count@\@ne\fi
+  \@tempcnta\z@
+  \loop
+    \ifeof\@tempcnta\else\advance\count@\@ne\fi
+    \advance\@tempcnta\@ne
+  \ifnum\@tempcnta<\sixt@@n\repeat
+  \let\MondaiHajime\@empty
+  \ifnum\lastnodetype<\z@\else\mtx@keep\fi
+  \ifnum\count@=\z@\let\mtx@next\dump\else\let\mtx@next\@@end\fi
+  \mtx@next}
+% 前置きがページに置いたもの（色の指定など）は、そのままでは残らない。箱に移しておき、\MondaiHajime で戻す。
+\def\mtx@keep{%
+  \expandafter\newbox\csname mtx@page\endcsname
+  \begingroup
+    \output{\global\setbox\mtx@page\box\@cclv}%
+    \hbox{}\penalty-\@M
+  \endgroup
+  \global\deadcycles\z@ \global\outputpenalty\z@
+  \setbox\mtx@page\vbox{\unvbox\mtx@page\setbox\z@\lastbox\unskip}%
+  \ifdim\dimexpr\ht\mtx@page+\dp\mtx@page\relax=\z@\else\advance\count@\@ne\fi
+  \def\MondaiHajime{\unvbox\mtx@page}}
+% 続きから組むときの入口。SyncTeX は、ファイルを読み込んだ順の番号で行を覚えている。原稿がいつもと同じ3番目になるように、
+% この命令だけの job.tex を、何もしない形でもう一度読む（前置きで作った箱からも、原稿の行へ移れる）。
+\def\MondaiHonbun{\let\MondaiHonbun\relax \@@input job.tex \MondaiHajime\input{source.tex}}
 \makeatother

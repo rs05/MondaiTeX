@@ -41,8 +41,9 @@ function extraChars(text) {
 }
 
 // 組版の入口になる job.tex。text は \input 先も含めた原稿。
-function jobTex({ variant, engine, text, file = 'source.tex' }) {
+function jobStart({ variant, engine, text }) {
   const extra = engine === 'platex' ? extraChars(withoutComments(text)) : [];
-  return `\\def\\MondaiVariant{${variant}}\\input{mondaitex-pre.tex}${extra.length ? `\\MondaiMoji{${extra.join(',')}}` : ''}\\input{${file}}\n`;
+  return `\\def\\MondaiVariant{${variant}}\\input{mondaitex-pre.tex}${extra.length ? `\\MondaiMoji{${extra.join(',')}}` : ''}`;
 }
-module.exports = { withoutComments, pickEngine, extraChars, jobTex };
+const jobTex = ({ file = 'source.tex', ...of }) => `${jobStart(of)}\\input{${file}}\n`;
+module.exports = { withoutComments, pickEngine, extraChars, jobStart, jobTex };

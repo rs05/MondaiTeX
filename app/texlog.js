@@ -58,12 +58,13 @@ function rawErrors(log) {
     for (let k = i + 1; k < Math.min(i + 16, lines.length); k++) {
       const l = lines[k];
       if (/^(?:See the|Type  |Enter file name)| \.\.\. +$|^\s*$/.test(l)) continue;
-      if (/^[^ ]+:\d+: |^! /.test(l)) break;
+      if (/^[^ ]+:\d+: |^! |^Here is how much of TeX's memory/.test(l)) break;
       if (/^\(\S+\) {2,}/.test(l)) { raw += ` ${l.replace(/^\(\S+\)\s+/, '')}`; shown[0] = raw; continue; }
       if (/^<recently read> /.test(l)) late ||= l;
       if (!near && !/^<(?:inserted text|to be read again|recently read)>/.test(l) && shown.length === 1) near = l;
       shown.push(l);
       const at = /^l\.(\d+) ?(.*)$/.exec(l);
+      if (at && /(?:^|\/)job\.tex$/.test(m[1])) { shown.pop(); break; } // アプリが作った入口の行は見せない
       if (at) { here = at[2]; if (lines[k + 1] && lines[k + 1].trim()) shown.push(lines[k + 1]); break; }
     }
     const word = (s) => (/\\[A-Za-z@]+[ぁ-んァ-ヶー一-龠々]*\s*$|\\.\s*$|[\^_&#]\s*$/.exec(s) || [''])[0].trim();
