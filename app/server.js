@@ -359,6 +359,9 @@ async function ready(of) {
   if (!made && !me.stop) noFormat.add(of.key);
 }
 
+const MAX_RAW = 60 * 1024 * 1024; // 圧縮しないPDFの大きさの上限
+const bulky = new Set(); // それを超えた教材の作業フォルダ
+
 // once なら1回だけ（窓の中の見本）。full でなければ1回だけ組み、配点の合計や相互参照（.aux）が変わったときだけもう1回組む。
 const workDir = (name, variant) => path.join(WORK, `${revOf(name)}-${variant}`);
 async function compile({ name, source, variant, full, once = false, docs = DOCS }) {
@@ -408,7 +411,14 @@ async function compile({ name, source, variant, full, once = false, docs = DOCS 
   const errors = parseLog(log, files, (f) => fs.existsSync(path.join(docs, f)));
   let pdf = null;
   if (!timedOut && fs.existsSync(at('job.dvi'))) {
-    const r = await tex('dvipdfmx.exe', ['-q', '-o', 'job.pdf', 'job.dvi'], dir, deadline, docs);
+    // プレビューは圧縮しない。画像の多い教材が速くなる。大きくなりすぎて画面に渡しにくいときだけ、圧縮してやり直す
+    const convert = (fast) => tex('dvipdfmx.exe', ['-q', ...(fast ? ['-z', '0'] : []), '-o', 'job.pdf', 'job.dvi'], dir, deadline, docs);
+    const fast = !full && !bulky.has(dir);
+    let r = await convert(fast);
+    if (fast && r.code === 0 && (await fsp.stat(at('job.pdf'))).size > MAX_RAW) {
+      bulky.add(dir);
+      r = await convert(false);
+    }
     timedOut = r.timedOut;
     if (r.code === 0) pdf = await fsp.readFile(at('job.pdf'));
     else if (!timedOut && !errors.length) errors.push({ line: null, message: 'PDFへの変換に失敗しました', fix: '最後に入れた画像や図を、いったん消して確かめてください。', detail: 'dvipdfmx' });

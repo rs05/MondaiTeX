@@ -3,7 +3,12 @@ import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.mjs';
 export const openPdf = (data) => pdfjs.getDocument({ data, isEvalSupported: false, cMapUrl: '/cmaps/', cMapPacked: true });
-export const bytes = (base64) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+export function bytes(base64) {
+  const s = atob(base64);
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); // Uint8Array.from は、画像入りの大きなPDFだと遅い
+  return out;
+}
 
 // 1ページ目を、まわりの余白を切り取った canvas にする。scale は実物に対する大きさ
 export const picture = async (base64, scale) => (await pictures(base64, scale, 1))[0];
