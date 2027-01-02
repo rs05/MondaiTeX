@@ -2,8 +2,16 @@
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.mjs';
-export const openPdf = (data) => pdfjs.getDocument({ data, isEvalSupported: false, cMapUrl: '/cmaps/', cMapPacked: true });
-export function bytes(base64) {
+// PDF を読む係（worker）は立ち上げに時間がかかるので、1つを使い回す。読めなかったときだけ、次から新しくする
+let worker = null;
+export function openPdf(base64) {
+  if (!worker || worker.destroyed) worker = new pdfjs.PDFWorker();
+  const mine = worker;
+  const task = pdfjs.getDocument({ data: bytes(base64), worker: mine, isEvalSupported: false, cMapUrl: '/cmaps/', cMapPacked: true });
+  task.promise.catch(() => mine.destroy());
+  return task;
+}
+function bytes(base64) {
   const s = atob(base64);
   const out = new Uint8Array(s.length);
   for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); // Uint8Array.from は、画像入りの大きなPDFだと遅い
@@ -14,7 +22,7 @@ export function bytes(base64) {
 export const picture = async (base64, scale) => (await pictures(base64, scale, 1))[0];
 // ページごとの canvas
 export async function pictures(base64, scale = 1.25, most = Infinity) {
-  const task = openPdf(bytes(base64));
+  const task = openPdf(base64);
   const pdf = await task.promise;
   try {
     const list = [];

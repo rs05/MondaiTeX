@@ -8,7 +8,8 @@ const crypto = require('node:crypto');
 const { spawn, execFile } = require('node:child_process');
 const { ROOT, TEXLIVE, TEXBIN, texEnv, texInputs } = require('./setup/env.js');
 const { pickEngine, jobStart } = require('./engine.js');
-const { splitSource, formatKey, findFormat, makeFormat, dropFormat } = require('./format.js');
+const { mark, splitSource, formatKey, findFormat, makeFormat, dropFormat } = require('./format.js');
+const { pageMarks } = require('./pages.js');
 const { parseLog, findWarnings } = require('./texlog.js');
 const { decodeText, LABELS } = require('./encoding.js');
 const { readSync } = require('./synctex.js');
@@ -373,7 +374,7 @@ async function compile({ name, source, variant, full, once = false, docs = DOCS 
   const at = (f) => path.join(dir, f);
   const { ban, sheet } = VARIANTS[variant];
   const made = sheet && makeSheet(source, name);
-  if (made && made.errors) return { pdf: null, sync: [], errors: made.errors, warnings: [], ms: Date.now() - started };
+  if (made && made.errors) return { pdf: null, pages: [], sync: [], errors: made.errors, warnings: [], ms: Date.now() - started };
   if (made) source = made.text;
   const engine = pickEngine(source);
   const files = await sources(source, docs);
@@ -431,6 +432,7 @@ async function compile({ name, source, variant, full, once = false, docs = DOCS 
   // 壊れた .aux が次の組版まで失敗させないようにする。
   if (errors.length) await fsp.rm(at('job.aux'), { force: true });
   const sync = pdf && !full ? await readSync(at('job.synctex.gz')) : [];
+  const pages = pdf && !full ? await pageMarks(await fsp.readFile(at('job.dvi')), (f) => mark(path.resolve(docs, f))).catch(() => []) : [];
   if (made) {
     // 作った解答用紙の行を、先生の原稿の行に直す
     const real = (n) => made.lines[n - 1] || n;
@@ -441,7 +443,7 @@ async function compile({ name, source, variant, full, once = false, docs = DOCS 
     for (const b of sync.flat()) { b[4] = real(b[4]); for (let i = 0; i < b[5].length; i += 2) b[5][i] = real(b[5][i]); }
     if (ban === 'kaitou') warnings.push(...made.warnings);
   }
-  return { pdf, sync, errors, warnings, ms: Date.now() - started };
+  return { pdf, pages, sync, errors, warnings, ms: Date.now() - started };
 }
 
 // 窓の中に出す見本。編集中の教材とは別に組み、保存もしない

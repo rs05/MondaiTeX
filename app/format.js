@@ -29,6 +29,7 @@ function splitSource(source) {
   return null;
 }
 
+// ファイルが変わったかどうかを見分ける印
 const mark = async (file) => { const s = await fsp.stat(file).catch(() => null); return s && s.isFile() ? `${s.size}:${s.mtimeMs}` : null; };
 
 // 前置き・TeX・documents の .sty などが同じなら、同じ名前になる。日付も入れるのは、\today などを取っておかないため
@@ -103,4 +104,4 @@ async function prune(dir) {
   for (const [key] of all.sort((a, b) => b[1] - a[1]).slice(KEEP)) await dropFormat(dir, key);
 }
 
-module.exports = { splitSource, formatKey, findFormat, makeFormat, dropFormat, readDeps, KEEP };
+module.exports = { mark, splitSource, formatKey, findFormat, makeFormat, dropFormat, readDeps, KEEP };

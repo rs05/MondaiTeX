@@ -16,7 +16,7 @@ import { library } from './library.js';
 import { settings } from './settings.js';
 import { points } from './points.js';
 import { printing } from './print.js';
-import { bytes, openPdf } from './pdfview.js';
+import { openPdf } from './pdfview.js';
 import { stock } from './stock.js';
 import { figures } from './figures.js';
 import { similar } from './similar.js';
@@ -150,7 +150,7 @@ const update = guard(async () => {
   const r = await api('POST', 'compile', { name: doc.name, source: text(), variant });
   if (r.superseded || seq !== compileSeq || doc !== current) return;
   showErrors(r.errors, r.warnings);
-  if (r.pdf) await showPdf(bytes(r.pdf), seq, r.sync);
+  if (r.pdf) await showPdf(r, seq);
   $('preview').classList.toggle('stale', !r.pdf);
   if (seq !== compileSeq) return;
   if (saveError) status(saveError.message, true);
@@ -192,63 +192,73 @@ function showErrors(errors, warnings = []) {
   }));
 }
 
-// ---- プレビュー。全ページを裏で描き終えてから差し替え、スクロール位置を保つ ----
-let shown = { sync: [], widths: [], texts: [], page: null }; // いま右に出ているPDFの、行との対応・ページの幅（pt）・文字の場所
-let latest = null; // いちばん新しいPDF { data, sync }。幅が変わったときに、組み直さずに描き直す
+// ---- プレビュー。変わったページを裏で描き終えてから差し替え、スクロール位置を保つ ----
+// いま右に出ているもの。sync は行との対応、pages はページごとの { mark, canvas, width・height（pt）, texts（文字の場所） }
+let shown = { sync: [], pages: [], full: 0, ratio: 0 };
+let latest = null; // いちばん新しいPDF { data, sync, marks }。幅が変わったときに、組み直さずに描き直す
 let drawing = 0;
 let drawnWidth = 0;
-function showPdf(data, seq, sync) {
-  latest = { data, sync };
+function showPdf({ pdf, sync, pages }, seq) {
+  latest = { data: pdf, sync, marks: pages };
   return draw(seq);
 }
 
 const MAX_ZOOM = 1.5 * 96 / 72; // 広い画面でも、実物の1.5倍より大きくしない
 // seq は、あとから次の組版が始まっていたらやめるための番号（描き直しでは null）
 async function draw(seq = null) {
-  const { data, sync } = latest;
+  const { data, sync, marks } = latest;
   const mine = ++drawing;
+  const late = () => mine !== drawing || (seq !== null && seq !== compileSeq);
   const box = $('preview');
-  const task = openPdf(data.slice());
-  const pdf = await task.promise;
-  try {
-    const ratio = window.devicePixelRatio || 1;
-    let full = 0;
-    const canvases = [];
-    const widths = [];
-    const texts = [];
-    let first = null;
-    for (let i = 1; i <= pdf.numPages; i++) {
-      const page = await pdf.getPage(i);
-      const size = page.getViewport({ scale: 1 });
-      if (mine !== drawing) return;
-      if (i === 1) {
-        first = [size.width, size.height];
-        firstPage(size);
-        full = Math.max(box.clientWidth - 32, 200);
-        drawnWidth = full;
+  const ratio = window.devicePixelRatio || 1;
+  const fit = () => Math.max(box.clientWidth - 32, 200);
+  let full = fit();
+  // 印（app/pages.js）が前と同じページは、描いてあるものをそのまま使う
+  const old = !opened && shown.full === full && shown.ratio === ratio ? shown.pages.filter((p) => p.mark && p.canvas.parentNode === box) : [];
+  const pages = marks.map((m) => { const i = m ? old.findIndex((p) => p.mark === m) : -1; return i < 0 ? null : old.splice(i, 1)[0]; });
+  if (!pages.length || pages.includes(null)) {
+    const task = openPdf(data);
+    const pdf = await task.promise;
+    try {
+      const known = pdf.numPages === marks.length;
+      if (!known) pages.splice(0, pages.length, ...Array(pdf.numPages).fill(null));
+      for (let i = 0; i < pdf.numPages; i++) {
+        if (pages[i]) continue;
+        const page = await pdf.getPage(i + 1);
+        const size = page.getViewport({ scale: 1 });
+        if (late()) return;
+        if (!i) {
+          firstPage(size);
+          full = fit();
+        }
+        const top = page.view[3];
+        const texts = (await page.getTextContent()).items.filter((t) => t.str.trim() && t.width > 0)
+          .map((t) => [t.str, t.transform[4], top - t.transform[5] - t.height, t.width, t.height * 1.3]);
+        const viewport = page.getViewport({ scale: Math.min(full / size.width, MAX_ZOOM) * ratio });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.floor(viewport.width);
+        canvas.height = Math.floor(viewport.height);
+        canvas.style.width = `min(100%, ${size.width * MAX_ZOOM}px)`;
+        await page.render({ canvas, viewport }).promise;
+        if (late()) return;
+        pages[i] = { mark: known ? marks[i] : null, canvas, width: size.width, height: size.height, texts };
       }
-      const width = Math.min(full, size.width * MAX_ZOOM);
-      widths.push(size.width);
-      const scale = width / widths[i - 1];
-      const top = page.view[3];
-      texts.push((await page.getTextContent()).items.filter((t) => t.str.trim() && t.width > 0)
-        .map((t) => [t.str, t.transform[4], top - t.transform[5] - t.height, t.width, t.height * 1.3]));
-      const viewport = page.getViewport({ scale: scale * ratio });
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.floor(viewport.width);
-      canvas.height = Math.floor(viewport.height);
-      canvas.style.width = `min(100%, ${size.width * MAX_ZOOM}px)`;
-      await page.render({ canvas, viewport }).promise;
-      if (mine !== drawing || (seq !== null && seq !== compileSeq)) return;
-      canvases.push(canvas);
+    } finally {
+      await task.destroy();
     }
-    const { scrollTop, scrollLeft } = box;
-    box.replaceChildren(...canvases);
-    box.scrollTo(scrollLeft, scrollTop);
-    shown = { sync, widths, texts, page: first };
-  } finally {
-    await task.destroy();
   }
+  if (late()) return;
+  drawnWidth = full;
+  const { scrollTop, scrollLeft } = box;
+  box.querySelector('.mark')?.remove();
+  pages.forEach(({ canvas }, i) => {
+    const now = box.children[i];
+    if (now === canvas) return;
+    if (now && !pages.some((p) => p.canvas === now)) now.replaceWith(canvas); else box.insertBefore(canvas, now || null);
+  });
+  while (box.children.length > pages.length) box.lastChild.remove();
+  box.scrollTo(scrollLeft, scrollTop);
+  shown = { sync, pages, full, ratio };
 }
 
 // ---- 並べ方 ----
@@ -351,12 +361,12 @@ $('preview').addEventListener('dblclick', (ev) => {
   const canvases = [...$('preview').querySelectorAll('canvas')];
   const page = canvases.indexOf(ev.target);
   if (page < 0) return;
-  const k = shown.widths[page] / canvases[page].clientWidth;
+  const k = shown.pages[page].width / canvases[page].clientWidth;
   const [x, y] = [ev.offsetX * k, ev.offsetY * k];
   const line = lineAt(shown.sync, page, x, y);
   if (!line) return status('この場所に対応する行が見つかりません。', true);
   const { doc } = view.state;
-  const n = refineLine(doc.toString().split('\n'), line, textAt(shown.texts[page], x, y));
+  const n = refineLine(doc.toString().split('\n'), line, textAt(shown.pages[page].texts, x, y));
   if (shownMode() === 'pdf') applyMode(editMode); // 原稿が隠れていたら出す。覚えた並べ方は変えない
   goLine(n);
 });
@@ -366,7 +376,7 @@ function showInPdf() {
   const canvas = at && $('preview').querySelectorAll('canvas')[at.page];
   if (!canvas) return status('PDFの中に対応する場所が見つかりません。', true);
   const box = $('preview');
-  const k = canvas.clientWidth / shown.widths[at.page];
+  const k = canvas.clientWidth / shown.pages[at.page].width;
   const mark = document.createElement('div');
   mark.className = 'mark';
   mark.style.left = `${canvas.offsetLeft + at.x * k - 4}px`;
@@ -599,7 +609,7 @@ $('sheetdoc').onclick = guard(async () => {
 });
 printing({
   current: () => current, text, save, showErrors, settings: set,
-  page: () => shown.page,
+  page: () => shown.pages[0] && [shown.pages[0].width, shown.pages[0].height],
 });
 $('quit').onclick = guard(async () => {
   await save();
